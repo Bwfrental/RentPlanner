@@ -1667,7 +1667,7 @@ function initKp(){
   const y=+TODAY.slice(0,4),md=TODAY.slice(4),wt=mon(TODAY);
   return{per:[{on:true,from:y+'-01-01',to:TODAY},{on:false,from:(y-1)+'-01-01',to:(y-1)+md},{on:false,from:(y-2)+'-01-01',to:(y-2)+md}],grp:'all',type:'',owner:'',x:30,wt,wf:new Date(Date.parse(wt)-25*7*DAY).toISOString().slice(0,10)};
 }
-const kpiOwner=()=>PRIV(S.me)?S.kp.owner:(areaIds().length>1&&areaIds().includes(S.kp.owner)?S.kp.owner:(S.me.entity_id||'-')),kpiTypes=()=>{const t=S.kp.type;return Array.isArray(t)?t:t?[t]:[]},kpiAssets=()=>S.A.filter(a=>(!kpiTypes().length||kpiTypes().includes(a.asset_type))&&(!kpiOwner()||a.entity_id===kpiOwner()));
+const kpiOwner=()=>{const o=S.kp.owner,raw=Array.isArray(o)?o:o?[o]:[];if(PRIV(S.me))return raw;const a=areaIds(),me=S.me.entity_id||'-';if(a.length<2||!Array.isArray(o))return[me];const v=raw.filter(x=>a.includes(x));return v.length?v:a},kpiTypes=()=>{const t=S.kp.type;return Array.isArray(t)?t:t?[t]:[]},kpiAssets=()=>S.A.filter(a=>(!kpiTypes().length||kpiTypes().includes(a.asset_type))&&(!kpiOwner().length||kpiOwner().includes(a.entity_id)));
 // life window of an asset: from its manufacture date to its destruction / sale / loss date; assets In production are excluded
 /* current workshop status after the last project: Maybe lost -> Rented group; Return to be confirmed / Maintenance to be done / To be repaired -> Maintenance group */
 const KPI_G={'Maybe lost':'r','Return to be confirmed':'m','Maintenance to be done':'m','To be repaired':'m','To be scrapped':'m'};
@@ -1696,7 +1696,7 @@ const kLeg=()=>{const g=(h,l)=>`<span style="margin-right:18px;display:inline-bl
   return `<div class="inf" style="margin:2px 0 8px"><span style="margin-right:8px">KPI groups of asset statuses:</span>${g('Rented',['Rented','In transfer','Maybe lost'])}${g('Maintenance',['Maintenance','Return to be confirmed','Maintenance to be done','To be repaired','To be scrapped'])}${g('Available',['Available','In production'])}</div>`};
 function buildKpi(){
   const k=S.kp=S.kp||initKp(),op=(arr,sel)=>arr.map(o=>`<option value="${esc(o[0])}"${o[0]===sel?' selected':''}>${esc(o[1])}</option>`).join('');
-  $('#kpi').innerHTML=`<fieldset class="ob"><legend>Main filters</legend><div class="kc"><label>Owner <select data-kow="1"${PRIV(S.me)||areaIds().length>1?'':' disabled'}>${PRIV(S.me)?'<option value="">All</option>':''}${op((PRIV(S.me)?S.E:areaEnts()).map(x=>[x.id,x.name]),PRIV(S.me)?k.owner:kpiOwner())}</select></label>
+  $('#kpi').innerHTML=`<fieldset class="ob"><legend>Main filters</legend><div class="kc"><span id="kmo">${msHtml('ko','Owner',(PRIV(S.me)?S.E:areaEnts()).map(x=>[x.id,x.name]),kpiOwner(),!PRIV(S.me)&&areaIds().length<2)}</span>
   <span id="kms">${msHtml('k','Asset type',lkAll('asset_type').map(x=>[x,x]),kpiTypes(),false)}</span></div></fieldset><h3>Time per status</h3>${kLeg()}
   <div class="kc"><label>Set 3 consecutive periods of <input type="number" id="kx" min="1" max="3650" value="${k.x}" style="width:76px"> days, ending today</label><button id="kset">Apply</button></div>
   <div class="kc"><b>Periods</b>${k.per.map((p,i)=>`<label><span class="pt">${'ABC'[i]}</span>${i?`<input type="checkbox" data-kon="${i}"${p.on?' checked':''} title="Compare with this period">`:''}<input type="date" data-kf="${i}" value="${p.from}"> → <input type="date" data-kt="${i}" value="${p.to}"></label>`).join('')}</div>
@@ -1713,9 +1713,10 @@ $('#kpi').onclick=e=>{
 $('#kpi').onchange=e=>{
   const t=e.target,d=t.dataset,k=S.kp;if(!k)return;
   if(d.msv==='k'){k.type=[...document.querySelectorAll('#kpi [data-msv="k"]:checked')].map(x=>x.value);const w=$('#kms'),op=w.firstElementChild.open;w.innerHTML=msHtml('k','Asset type',lkAll('asset_type').map(x=>[x,x]),k.type,false);w.firstElementChild.open=op;savePrefs();calcKpi();return}
+  if(d.msv==='ko'){k.owner=[...document.querySelectorAll('#kpi [data-msv="ko"]:checked')].map(x=>x.value);const w=$('#kmo'),op=w.firstElementChild.open;w.innerHTML=msHtml('ko','Owner',(PRIV(S.me)?S.E:areaEnts()).map(x=>[x.id,x.name]),kpiOwner(),!PRIV(S.me)&&areaIds().length<2);w.firstElementChild.open=op;savePrefs();calcKpi();return}
   if(d.kon!==undefined)k.per[d.kon].on=t.checked;
   else if(d.kf!==undefined)k.per[d.kf].from=t.value;else if(d.kt!==undefined)k.per[d.kt].to=t.value;
-  else if(d.kg!==undefined)k.grp=t.value;else if(d.kty!==undefined)k.type=t.value;else if(d.kow!==undefined)k.owner=t.value;
+  else if(d.kg!==undefined)k.grp=t.value;else if(d.kty!==undefined)k.type=t.value;
   savePrefs();calcKpi();
 };
 function calcKpi(){
@@ -1785,7 +1786,7 @@ const WKO={c:['type','asset','owner','model','cur','loc','area','pm','del','end'
 const WDEF={c:['end',1],e:['end',1],d:['del',1],m:['end',1]};
 const wsDef=(sec,k)=>(k==='up'&&sec!=='d')||(k==='cur'&&sec==='d')?330:WKM[k][2],WMIN={del:132,end:172},wsW=(sec,k)=>Math.max((S.prefs.wsw2?.[sec]||{})[k]||wsDef(sec,k),WMIN[k]||0);
 function renderWs(){
-  const fe=PRIV(S.me)?(S.prefs.wse||''):(areaIds().length>1&&areaIds().includes(S.prefs.wse)?S.prefs.wse:(S.me.entity_id||'-')),act=l=>{const p=S.PJ[l.project_id];return!!p&&p.active&&(!fe||(p.approved_entities||[]).includes(fe))},ipj=l=>S.PJ[l.project_id]?.status==='In progress',pmn=p=>S.U.find(u=>u.id===p.project_manager_id)?.name||'',ret=[],mnt=[],dep=[],lim=addD(TODAY,S.prefs.wsdays||30),wss=S.prefs.wss||{};
+  const fes=(()=>{const o=S.prefs.wse,raw=Array.isArray(o)?o:o?[o]:[];if(PRIV(S.me))return raw;const a=areaIds(),me=S.me.entity_id||'-';if(a.length<2||!Array.isArray(o))return[me];const v=raw.filter(x=>a.includes(x));return v.length?v:a})(),act=l=>{const p=S.PJ[l.project_id];return!!p&&p.active&&(!fes.length||fes.some(e=>(p.approved_entities||[]).includes(e)))},ipj=l=>S.PJ[l.project_id]?.status==='In progress',pmn=p=>S.U.find(u=>u.id===p.project_manager_id)?.name||'',ret=[],mnt=[],dep=[],lim=addD(TODAY,S.prefs.wsdays||30),wss=S.prefs.wss||{};
   S.A.forEach(a=>{
     if((S.prefs.wst||[]).length&&!S.prefs.wst.includes(a.asset_type))return;
     const ls=(S.BA[a.id]||[]).filter(act),up=ls.filter(l=>l.delivery_date>TODAY).sort((x,y)=>x.delivery_date<y.delivery_date?-1:1);
@@ -1816,7 +1817,7 @@ function renderWs(){
       <tr>${CW.map((k,i)=>`<th class="c ${fz(i)}" data-ws="${sec}|${k[0]}"${fzs(i)}>${esc(k[1])}${sk===k[0]?(sd>0?' ▲':' ▼'):''}<i class="wz" data-wz="${sec}|${k[0]}"></i></th>`).join('')}</tr>
       ${rows.map(r=>`<tr>${cells(r)}</tr>`).join('')||`<tr><td colspan="${CW.length}">No asset.</td></tr>`}</table></div>`};
   $('#wsp').style.cssText=WKS.flatMap(sc=>WKO[sc].map(k=>`--wsw-${sc}-${k}:${wsW(sc,k)}px`)).join(';');
-  $('#wsp').innerHTML=`<fieldset class="ob"><legend>Main filters</legend><div class="kc"><label>Entity <select data-wse="1"${PRIV(S.me)||areaIds().length>1?'':' disabled'}>${PRIV(S.me)?'<option value="">All</option>':''}${(PRIV(S.me)?S.E:areaEnts()).map(x=>`<option value="${x.id}"${x.id===fe?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label> <span id="wsm">${msHtml('w','Asset type',lkAll('asset_type').map(x=>[x,x]),S.prefs.wst||[],false)}</span></div></fieldset>`+tbl('Confirmed returns',ret.filter(r=>r.l.end_confirmed),'c')+tbl(`Expected returns · next <input type="number" id="wsdays" min="1" max="365" step="1" value="${S.prefs.wsdays||30}" style="width:70px"> days`,ret.filter(r=>!r.l.end_confirmed&&r.l.end_date<=lim),'e')+tbl('Upcoming departures',dep,'d')+tbl('Maintenance in progress',mnt,'m');
+  $('#wsp').innerHTML=`<fieldset class="ob"><legend>Main filters</legend><div class="kc"><span id="wme">${msHtml('we','Entity',(PRIV(S.me)?S.E:areaEnts()).map(x=>[x.id,x.name]),fes,!PRIV(S.me)&&areaIds().length<2)}</span> <span id="wsm">${msHtml('w','Asset type',lkAll('asset_type').map(x=>[x,x]),S.prefs.wst||[],false)}</span></div></fieldset>`+tbl('Confirmed returns',ret.filter(r=>r.l.end_confirmed),'c')+tbl(`Expected returns · next <input type="number" id="wsdays" min="1" max="365" step="1" value="${S.prefs.wsdays||30}" style="width:70px"> days`,ret.filter(r=>!r.l.end_confirmed&&r.l.end_date<=lim),'e')+tbl('Upcoming departures',dep,'d')+tbl('Maintenance in progress',mnt,'m');
 }
 $('#wsp').addEventListener('pointerdown',e=>{
   const hd=e.target.closest('.wz');if(!hd)return;e.preventDefault();
@@ -1835,7 +1836,7 @@ function askWsFlow(val,rq){
 $('#wsp').onchange=async e=>{
   const t=e.target,id=t.dataset.wl;
   if(t.dataset.msv==='w'){S.prefs.wst=[...document.querySelectorAll('#wsp [data-msv="w"]:checked')].map(x=>x.value);savePrefs();renderWs();const m=$('#wsm');if(m)m.firstElementChild.open=true;return}
-  if(t.dataset.wse!==undefined){S.prefs.wse=t.value;savePrefs();return renderWs()}
+  if(t.dataset.msv==='we'){S.prefs.wse=[...document.querySelectorAll('#wsp [data-msv="we"]:checked')].map(x=>x.value);savePrefs();renderWs();const m=$('#wme');if(m)m.firstElementChild.open=true;return}
   if(t.id==='wsdays'){S.prefs.wsdays=Math.max(1,Math.min(365,parseInt(t.value)||30));savePrefs();return renderWs()}
   if(!id)return;
   const l=S.L.find(x=>x.id===id),f=t.dataset.wf,val=t.value;
