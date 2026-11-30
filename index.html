@@ -1549,9 +1549,9 @@ async function hicPage(doc,bw,tpl,v,ent,D){
   const lines=t=>dcrSub(t,v).split('\n').map(x=>x.trim()).filter(Boolean);
   lines(tpl.dateLine).forEach(s=>ln(s,'r'));lines(tpl.userLine).forEach(s=>ln(s,'r'));y+=22;lines(tpl.entityBlock).forEach(s=>ln(s));y+=26;
   const row=(ws,cells,o)=>{const ls=cells.map((c,i)=>typeof c==='string'?rpWrap(c,ws[i]-10,9.5,o.b):[]),h=Math.max(o.h||16,Math.max(...ls.map(a=>a.length))*11.5+5);if(y+h>LIM)y=newPage();let x=L;
-    cells.forEach((c,i)=>{doc.rect(x,y,ws[i],h);if(typeof c==='string'){const al=o.al[i];ls[i].forEach((s,j)=>doc.txt(al==='c'?x+ws[i]/2:x+5,y+12+j*11.5,s,9.5,o.b,al))}else{const bx=x+ws[i]/2-5,by=y+h/2-5;doc.rect(bx,by,10,10,0.8);if(c.on){doc.line(bx+2,by+2,bx+8,by+8,1.2);doc.line(bx+8,by+2,bx+2,by+8,1.2)}}x+=ws[i]});y+=h};
+    cells.forEach((c,i)=>{doc.rect(x,y,ws[i],h);if(typeof c==='string'){const al=o.al[i];{const t0=o.b?y+(h-ls[i].length*11.5)/2+8.8:y+12;ls[i].forEach((s,j)=>doc.txt(al==='c'?x+ws[i]/2:x+5,t0+j*11.5,s,9.5,o.b,al))}}else{const bx=x+ws[i]/2-5,by=y+h/2-5;doc.rect(bx,by,10,10,0.8);if(c.on){doc.line(bx+2,by+2,bx+8,by+8,1.2);doc.line(bx+8,by+2,bx+2,by+8,1.2)}}x+=ws[i]});y+=h};
   const head=t=>{if(y+40>LIM)y=newPage();ln(t,'l',1,1);y+=5};
-  head(dcrSub(tpl.hoseTitle,v));{const w=[CW/6,CW/2,CW/6,CW/6];row(w,[tpl.hc1,tpl.hc2,tpl.hc3,tpl.hc4],{b:1,al:['l','l','l','l']});row(w,[v['Asset name'],v['Asset model'],v.length,v['Design pressure']],{al:['c','c','c','c'],h:18})}
+  head(dcrSub(tpl.hoseTitle,v));{const w=[CW/6,CW/2,CW/6,CW/6];row(w,[tpl.hc1,tpl.hc2,tpl.hc3,tpl.hc4],{b:1,al:['c','c','c','c']});row(w,[v['Asset name'],v['Asset model'],v.length,v['Design pressure']],{al:['c','c','c','c'],h:18})}
   y+=22;head(dcrSub(tpl.visTitle,v));{const w=[CW-130,65,65];row(w,[tpl.vc1,tpl.vc2,tpl.vc3],{b:1,al:['c','c','c']});String(tpl.points).split('\n').map(x=>x.trim()).filter(Boolean).forEach((p,i)=>row(w,[p,{on:D.chk[i]==='ok'},{on:D.chk[i]==='ko'}],{al:['l'],h:26}))}
   y+=22;head(dcrSub(tpl.leakTitle,v));{const w=[105,125,125,64,CW-419];row(w,[tpl.lc1,tpl.lc2,tpl.lc3,tpl.vc2,tpl.vc3],{b:1,al:['c','c','c','c','c']});row(w,[D.fluid,D.press,D.dur,{on:D.chk[3]==='ok'},{on:D.chk[3]==='ko'}],{al:['c','c','c'],h:26})}
   y+=26;if(y+60>LIM)y=newPage();{const w=doc.txt(L,y+10,dcrSub(tpl.concTitle,v),11,1,'l');doc.line(L,y+12,L+w,y+12,0.5);y+=26}
