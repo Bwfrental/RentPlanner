@@ -425,6 +425,7 @@ async function load(force){
     try{const av=await all('asset_visits','id');S.AV={};av.forEach(x=>(S.AV[x.asset_id]??=[]).push(x))}catch(_){S.AV={}}
     {const m=u.find(x=>x.id===S.me.id);if(m)S.me=m;const r=u.find(x=>x.id===S.real.id);if(r)S.real=r}
     if(S.real?.must_change_password)forcePw();
+    S.E=e;S.U=u;
     if(!PRIV(S.me)){const ok=new Set(p.filter(seesP).map(x=>x.id));p=p.filter(x=>ok.has(x.id));l=l.filter(x=>ok.has(x.project_id));ob=ob.filter(x=>ok.has(x.project_id));qa=(qa||[]).filter(x=>ok.has(x.project_id))}
     trLoad(trr||[]);{const have=new Set((trr||[]).map(r=>r.key)),miss=Object.keys(I18N_SEED).filter(k=>!have.has(k));if(miss.length&&(trr||[]).length+miss.length>0)trSeed(miss)}
     S.AF=Object.fromEntries((af||[]).map(x=>[x.asset_type,{hidden:x.hidden_fields||[],required:x.required_fields||[]}]));S.TI=Object.fromEntries((ti||[]).map(x=>[x.asset_type,x.interfaces||[]]));
