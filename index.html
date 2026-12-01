@@ -2093,7 +2093,7 @@ const XM_BOTTOM=(W,H)=>{XM_TC=0;const rnd=XM_RND(20261225),b0=H-11;let o=`<defs>
   o+=XM_GROUND(W,H,rnd,0,8,'#fbfdfe',16);
   for(let i=0;i<7;i++){const x=W*(rnd()),h=14+rnd()*16,tb=H-3-rnd()*3,sh=rnd()>.5;o+=XM_TREE(x,tb,h,sh)}
   if(!XS.balls){const r=XM_RND(31337),xs=[];XS.balls=[];XS.towers=[];for(let id=0;id<15;id++){XS.balls.push({k:id%3});let xf,t=0;do{xf=.02+r()*.96;t++}while(t<80&&xs.some(q=>Math.abs(q-xf)*W<28));xs.push(xf);XS.towers.push({xf,ids:[id]})}}
-  o+='<g id="xballs">'+XS.balls.map((b,id)=>XM_BALL(id,b.k)).join('')+'</g><g id="xtop"></g>';
+  o+='<g id="xballs">'+XS.balls.map((b,id)=>b.gone?'':XM_BALL(id,b.k)).join('')+'</g><g id="xtop"></g>';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${o}</svg>`};
 /* ---------- header: garland + hanging snowflakes, baubles and candy canes ---------- */
 const XM_FLAKE=(x,y,r)=>{let d='';for(let i=0;i<3;i++){const a=i*Math.PI/3,dx=Math.cos(a)*r,dy=Math.sin(a)*r;d+=`M${XM_R1(x-dx)} ${XM_R1(y-dy)}L${XM_R1(x+dx)} ${XM_R1(y+dy)}`;if(r>5)for(const sg of[-1,1]){const px=x+dx*.55*sg,py=y+dy*.55*sg,bx=Math.cos(a+Math.PI/2)*r*.3,by=Math.sin(a+Math.PI/2)*r*.3;d+=`M${XM_R1(px-bx)} ${XM_R1(py-by)}L${XM_R1(px+bx)} ${XM_R1(py+by)}`}}
@@ -2160,7 +2160,9 @@ const xmEnd=e=>{if(!XD)return;const d=XD;XD=null;const p=xmPt(e),dx=p[0]-d.p0[0]
     const out=d.el.animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards'});
     out.onfinish=()=>{d.el.style.transform='';if(d.par)d.par.insertBefore(d.el,d.next);d.el.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'});out.cancel()};return}
   d.chain.forEach(c=>XS.balls[c].el.classList.remove('dg'));
-  const bx=d.pos[0][0]+dx,by=d.pos[0][1]+dy,rb=XM_BR[XS.balls[d.chain[0]].k];let best=null,bd=1e9;
+  const bx=d.pos[0][0]+dx,by=d.pos[0][1]+dy,rb=XM_BR[XS.balls[d.chain[0]].k];
+  if(e.type==='pointerup'&&!XS.busy&&(Math.hypot(p[0]-M.fx,p[1]-(M.fb-10))<40||Math.hypot(bx-M.fx,by-(M.fb-10))<40))return xmMelt(d.chain,d.pos,dx,dy);
+  let best=null,bd=1e9;
   XS.towers.forEach(t=>t.ids.forEach((tid,jj)=>{const b=XS.balls[tid],r=XM_BR[b.k];if(r<=rb)return;const ddx=bx-b.x,ddy=by-b.y;
     if(Math.abs(ddx)<=r+rb*.6&&ddy<=r*.7&&ddy>=-(r+rb+18)){const dd=Math.hypot(ddx,ddy);if(dd<bd){bd=dd;best={t,jj}}}}));
   let placed=false;
@@ -2170,6 +2172,20 @@ const xmEnd=e=>{if(!XD)return;const d=XD;XD=null;const p=xmPt(e),dx=p[0]-d.p0[0]
   xmLayout()};
 document.addEventListener('pointerup',xmEnd);document.addEventListener('pointercancel',xmEnd);
 document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('#xmas .xh');if(!h)return;const i=+h.dataset.h;h.classList.toggle('off');if(h.classList.contains('off'))XS.off.add(i);else XS.off.delete(i)});
+/* snow balls / snowmen dropped into the camp fire: the snow melts and turns into steam (3 s) + message */
+function xmMelt(chain,pos,dx,dy){const M=XM_META,svg=xmSvg(),NS='http://www.w3.org/2000/svg',mk=(t,a,p)=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);(p||svg).appendChild(n);return n};
+  XS.busy=true;const fx=M.fx,fb=M.fb,T=3000;
+  chain.forEach((c,i)=>{const b=XS.balls[c],el=b.el;b.gone=true;if(!el)return;el.classList.remove('done');el.style.transition='none';
+    const x0=pos[i][0]+dx,y0=pos[i][1]+dy,xe=fx+(i-(chain.length-1)/2)*5,dl=i*130;
+    el.animate([{transform:`translate(${XM_R1(x0)}px,${XM_R1(y0)}px) scale(1,1)`,opacity:1,offset:0},{transform:`translate(${XM_R1(xe)}px,${fb-20}px) scale(1,1)`,opacity:1,offset:.18},{transform:`translate(${XM_R1(xe)}px,${fb-6}px) scale(1.3,.06)`,opacity:0,offset:1}],{duration:T-dl,delay:dl,easing:'ease-in',fill:'both'}).onfinish=()=>el.remove()});
+  const sg=mk('g',{}),dur=()=>1300+Math.random()*700;sg.style.pointerEvents='none';
+  const puff=()=>{const x=fx+(Math.random()-.5)*30,r=4+Math.random()*5,w=mk('circle',{cx:XM_R1(x),cy:fb-30,r:XM_R1(r),fill:'#f1f6fa'},sg),up=70+Math.random()*80,dr=(Math.random()-.5)*50;w.style.filter='blur(1.4px) drop-shadow(0 0 3px rgba(110,130,150,.6))';
+    w.animate([{transform:'translate(0,0) scale(.5)',opacity:0},{transform:`translate(${XM_R1(dr*.4)}px,${XM_R1(-up*.4)}px) scale(1.3)`,opacity:.8,offset:.3},{transform:`translate(${XM_R1(dr)}px,${XM_R1(-up)}px) scale(2.6)`,opacity:0}],{duration:dur(),easing:'ease-out'}).onfinish=()=>w.remove()};
+  setTimeout(()=>{const iv=setInterval(puff,70);puff();setTimeout(()=>clearInterval(iv),T-450);
+    const tx=Math.min(Math.max(fx,190),M.W-190),t=mk('text',{x:XM_R1(tx),y:fb-135,'text-anchor':'middle'},sg);t.textContent='This is how steam boiler has been invented!';
+    t.style.cssText='font:700 16px sans-serif;fill:#fff;stroke:#12233f;stroke-width:4px;paint-order:stroke;stroke-linejoin:round';
+    t.animate([{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.88},{opacity:0}],{duration:T-250+400})},250);
+  setTimeout(()=>{sg.remove();XS.busy=false},T+600)}
 function xmBurn(el,i){const M=XM_META,svg=xmSvg(),NS='http://www.w3.org/2000/svg',mk=(t,a,p)=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);(p||svg).appendChild(n);return n};
   XS.busy=true;XS.tgone.add(i);el.style.display='none';el.style.transform='';const fx=M.fx,fb=M.fb;
   const g=mk('g',{});g.style.transformOrigin=`${fx}px ${fb}px`;g.style.pointerEvents='none';
