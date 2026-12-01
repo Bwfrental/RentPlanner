@@ -1353,7 +1353,7 @@ document.addEventListener('click',e=>{document.querySelectorAll('#dbp details.ms
 
 /* Close buttons live at the top right of every window */
 function dockClose(root){(root.querySelectorAll?root.querySelectorAll('.box,.cmb'):[]).forEach(b=>{
-  const bs=['#asv','#sv','#admsv','#wrsv','#pwok','#thsv','#hcsv','#shsv'].map(q=>b.querySelector(q)).filter(x=>x&&!x.closest('.xcl')),cs=['#cx','#admcl','#cmx','#arch','#thcx','#hccx','#shcx'].map(q=>b.querySelector(q)).filter(x=>x&&!x.closest('.xcl'));
+  const bs=['#asv','#sv','#admsv','#wrsv','#pwok','#thpdf','#thsv','#hcsv','#shsv'].map(q=>b.querySelector(q)).filter(x=>x&&!x.closest('.xcl')),cs=['#cx','#admcl','#cmx','#arch','#thcx','#hccx','#shcx'].map(q=>b.querySelector(q)).filter(x=>x&&!x.closest('.xcl'));
   if(!bs.length&&!cs.length)return;let w=b.querySelector(':scope>.xcl');if(!w){w=document.createElement('div');w.className='xcl';b.prepend(w)}
   const cl=w.querySelector('#cx,#admcl,#cmx,#thcx,#shcx');bs.forEach(x=>cl?w.insertBefore(x,cl):w.appendChild(x));cs.forEach(x=>w.appendChild(x))});if(root.matches&&root.matches('.box,.cmb'))dockClose({querySelectorAll:()=>[root]})}
 /* Escape = click on Close */
@@ -1489,7 +1489,7 @@ async function thOpenProject(id){
 function thDraw(){const p=TH.proj,m=$('#modal');if(!p)return;
   const rows=TH.L.map((l,i)=>{const st=thSt(l),tt=l.transfer_to_next?'Transfer to the next project: no return to the workshop':st==='green'?'Confirmed return to the workshop (click: next status)':st==='red'?'Asset not returned (click: next status)':'To be checked: nobody has checked yet whether the asset came back (click: next status)';
     return `<tr><td style="white-space:nowrap;text-align:center"><span class="ck${st==='green'?' on':''}${st==='red'?' red':''}${l.transfer_to_next?' off':''}" data-th="${i}" title="${tt}">${HS}</span></td><td><b>${esc(l.asset_name)}</b></td><td>${esc([l.asset_type,l.model].filter(Boolean).join(' · '))}</td><td>${l.return_date?fr(l.return_date):''}</td><td>${esc(l.cur_loc||'')}</td><td>${esc(l.comments||'')}</td></tr>`}).join('');
-  m.innerHTML=`<div class="box thb" style="width:min(1200px,100%)!important"><button id="thsv" class="p">Save</button><button id="thcx">Close</button>
+  m.innerHTML=`<div class="box thb" style="width:min(1200px,100%)!important"><button id="thpdf">Export PDF</button><button id="thsv" class="p">Save</button><button id="thcx">Close</button>
   <h1 style="margin:4px 0 0">${esc(p.project_name)}</h1><div style="font-size:26px;margin:2px 0 14px;color:#444">Location / client (or workshop): <b>${esc(p.location_name||'')}</b></div>
   ${rows?`<div class="tw2"><table class="ptab" style="table-layout:auto;width:100%"><tr><th>Returned?</th><th>Asset name</th><th>Asset type · Model</th><th>Return date at the workshop</th><th>Location / client (or workshop)</th><th>Comments for workshop</th></tr>${rows}</table></div>`:'<p class="inf">No asset in “Return to be confirmed” on this project.</p>'}</div>`}
 function thClick(i){const l=TH.L[i];if(!l)return;
@@ -1500,6 +1500,21 @@ function thClick(i){const l=TH.L[i];if(!l)return;
   else if(st==='red'){if(locked){if(!(l.end_confirmed&&l.returned_to))return toast(lockMsg);toGreen()}else{l.asset_not_returned=false}}
   else toGreen();
   thDraw()}
+async function thPdf(btn){const p=TH.proj;if(!p)return;if(btn)btn.disabled=true;
+  try{const doc=rpDoc(),L=55,R=538,CW=R-L,LIM=785,SZ=8.5,ws=[46,84,104,62,86,CW-382],hd=['Returned?','Asset name','Asset type · Model','Return date at the workshop','Location / client (or workshop)','Comments for workshop'].map(h=>trStr(h));let y=0,pn=0;
+    const box=(x,y,st)=>{doc.rect(x,y,10,10,0.8);if(st==='green'){doc.line(x+2,y+5.5,x+4.2,y+8,1.4);doc.line(x+4.2,y+8,x+8.2,y+2,1.4)}else if(st==='red'){doc.line(x+2,y+2,x+8,y+8,1.2);doc.line(x+8,y+2,x+2,y+8,1.2)}};
+    const row=(cells,b,st,tr)=>{const ls=cells.map((c,i)=>i?rpWrap(String(c),ws[i]-8,SZ,b):[]),h=Math.max(22,Math.max(...ls.map(a=>a.length))*10.5+8);if(y+h>LIM){page();hrow()}
+      let x=L;cells.forEach((c,i)=>{doc.rect(x,y,ws[i],h);if(i===0){if(b)doc.txt(x+ws[i]/2,y+h/2+3,String(c),SZ,1,'c');else if(tr)doc.line(x+ws[i]/2-5,y+h/2,x+ws[i]/2+5,y+h/2,1);else box(x+ws[i]/2-5,y+h/2-5,st)}else{const t0=y+(h-ls[i].length*10.5)/2+8;ls[i].forEach((s,j)=>doc.txt(x+4,t0+j*10.5,s,SZ,b,'l'))}x+=ws[i]});y+=h};
+    const hrow=()=>row(hd,1);
+    const page=()=>{doc.add();pn++;doc.txt(R,818,String(pn),10,0,'r');y=50;if(pn===1){rpWrap(p.project_name||'',CW,16,1).forEach(s=>{doc.txt(L,y+14,s,16,1,'l');y+=19});y+=2;
+      const a=trStr('Location / client (or workshop)')+': ',w=doc.txt(L,y+12,a,11,0,'l');doc.txt(L+w,y+12,p.location_name||'',11,1,'l');doc.txt(R,y+12,fr(TODAY),10,0,'r');y+=26}};
+    page();hrow();
+    TH.L.forEach(l=>{const st=thSt(l);row(['',l.asset_name||'',[l.asset_type,l.model].filter(Boolean).join(' · '),l.return_date?fr(l.return_date):'',l.cur_loc||'',l.comments||''],0,st,!!l.transfer_to_next)});
+    if(!TH.L.length){doc.txt(L,y+12,trStr('No asset in “Return to be confirmed” on this project.'),SZ+1,0,'l')}
+    else{if(y+30>LIM)page();y+=14;[['green','Confirmed return to the workshop'],['red','Asset not returned'],[null,'To be checked']].reduce((x,[st,t])=>{box(x,y,st);return x+14+doc.txt(x+14,y+8,trStr(t),SZ,0,'l')+16},L)}
+    dcrDownload(doc.build(),(trStr('Returns check')+' - '+(p.project_name||'')).replace(/[\\/:*?"<>|]+/g,' ')+'.pdf')}
+  catch(er){toast('The PDF could not be generated: '+(er.message||er))}
+  if(btn)btn.disabled=false}
 async function thSave(){const ch=TH.L.filter(l=>thSt(l)!==l._s0);if(!ch.length){toast('Nothing to save.');return techOpen()}
   const errs=[];for(const l of ch){const{error}=await sb.rpc('tech_set_house',{p_line:l.id,p_state:thSt(l)});if(error)errs.push([l.asset_name,msg(error)])}
   if(errs.length){toastH(`<div>Applied to ${ch.length-errs.length} of ${ch.length} asset(s). Not applied:</div>`+errs.slice(0,6).map(([a,m])=>`<div><b>${esc(a)}</b> <span>${esc(m)}</span></div>`).join(''));return thOpenProject(TH.proj.id)}
@@ -1510,6 +1525,7 @@ document.addEventListener('click',async e=>{const t0=e.target;if(t0.closest&&t0.
   if(!TH.on)return;const t=e.target;
   const p=t.closest('[data-thp]');if(p){thOpenProject(p.dataset.thp);return}
   const h=t.closest('[data-th]');if(h){if(!h.classList.contains('off'))thClick(+h.dataset.th);else toast('A transfer to the next project exists on this asset: no return to the workshop possible.');return}
+  if(t.closest('#thpdf')){thPdf(t.closest('#thpdf'));return}
   if(t.closest('#thsv')){thSave();return}
   if(t.closest('#thcx')){if(TH.proj){if(TH.L.some(l=>thSt(l)!==l._s0)&&!(await askYN('Close without saving?','<p>The house changes you made are not saved.</p>','Close without saving','Stay')))return;techOpen()}else{TH.on=false;$('#modal').hidden=true;$('#modal').innerHTML=''}return}
   if(t.closest('#thso')){TH.on=false;sb.auth.signOut()}});
@@ -1569,8 +1585,8 @@ async function hicPage(doc,bw,tpl,v,ent,D){
   y+=22;head(dcrSub(tpl.visTitle,v));{const w=[CW-130,65,65];row(w,[tpl.vc1,tpl.vc2,tpl.vc3],{b:1,al:['c','c','c']});String(tpl.points).split('\n').map(x=>x.trim()).filter(Boolean).forEach((p,i)=>row(w,[p,{on:D.chk[i]==='ok'},{on:D.chk[i]==='ko'}],{al:['l'],h:26}))}
   y+=22;head(dcrSub(tpl.leakTitle,v));{const w=[105,125,125,64,CW-419];row(w,[tpl.lc1,tpl.lc2,tpl.lc3,tpl.vc2,tpl.vc3],{b:1,al:['c','c','c','c','c']});row(w,[D.fluid,D.press,D.dur,{on:D.chk[3]==='ok'},{on:D.chk[3]==='ko'}],{al:['c','c','c'],h:26})}
   y+=26;if(y+60>LIM)y=newPage();{const w=doc.txt(L,y+10,dcrSub(tpl.concTitle,v),11,1,'l');doc.line(L,y+12,L+w,y+12,0.5);y+=26}
-  const sents=D.concList||[D.conc];sents.forEach(sn=>{const segs=String(sn||'').split('**'),tw=segs.reduce((t,s,i)=>t+rpTw(s,SZ,i%2),0);
-    if(y+LH>LIM)y=newPage();if(tw<=CW){let x=L;segs.forEach((s,i)=>{if(s)x+=doc.txt(x,y+9.5,s,SZ,i%2,'l')});y+=LH}else rpWrap(segs.join(''),CW,SZ,0).forEach(s=>ln(s))});
+  const sents=D.concList||[D.conc],ox=D.concList?20:0;sents.forEach(sn=>{const segs=String(sn||'').split('**'),tw=segs.reduce((t,s,i)=>t+rpTw(s,SZ,i%2),0);
+    if(y+LH>LIM)y=newPage();if(ox)doc.rect(L,y+1,9,9,0.8);if(tw<=CW-ox){let x=L+ox;segs.forEach((s,i)=>{if(s)x+=doc.txt(x,y+9.5,s,SZ,i%2,'l')});y+=LH}else rpWrap(segs.join(''),CW-ox,SZ,0).forEach(s=>{if(y+LH>LIM)y=newPage();doc.txt(L+ox,y+9.5,s,SZ,0,'l');y+=LH});if(ox)y+=5});
   if(D.comment!==undefined){y=newPage();const cl=rpWrap(D.comment,CW-14,SZ,0),ch=Math.max(40,cl.length*LH+14);
     doc.rect(L,y,CW,17);doc.txt(L+CW/2,y+12,dcrSub(tpl.commTitle,v),10,1,'c');y+=17;doc.rect(L,y,CW,ch);cl.forEach((t,j)=>doc.txt(L+7,y+7+9.5+j*LH,t,SZ,0,'l'));y+=ch+14;
     const ph=(D.ph||[]).slice(0,4),cwid=CW/2,iw=cwid-12,ih=172,items=await Promise.all(ph.map(async p=>{const j=await jpgOf(p.u),k=Math.min(iw/j.w,ih/j.h);return{j,w:j.w*k,h:j.h*k}}));
@@ -2558,6 +2574,7 @@ function qaMenu(){
   $('#qok0').onclick=()=>qaSet(p,st,cur.audit_date||null,$('#qcm').value.trim());
   document.querySelectorAll('#modal .qch').forEach(b=>b.onclick=()=>{
     const n=b.dataset.q,cm=$('#qcm').value.trim();
+    if(n==='requested'&&st!=='requested'&&!(S.ed.v.mad_photos&&S.ed.v.final_check))return toast('The quality audit can be requested only when the boxes “Handover photos taken” and “Final check done” are ticked.');
     if(n!=='approved')return qaSet(p,n,null,cm);
     $('#modal').innerHTML=`<div class="box" style="max-width:420px"><h2>Quality audit approved</h2><label>Date of approval <input type="date" id="qdt" value="${TODAY}" max="${TODAY}"></label><div class="bt"><button class="p" id="qok">Confirm</button><button id="qno2">Cancel</button></div></div>`;
     $('#qno2').onclick=()=>closeModal();
@@ -3100,6 +3117,7 @@ async function save(){
     if(c)return toast(`The end date of the In production project (${fr(c.end_date)}) becomes the manufacture date of ${S.AM[c.asset_id].name}: it must be before all its delivery dates.`)}
   if(v.project_type==='Rental'||v.project_type==='Maintenance'){const b=lines.map(l=>l._del?'':prevBlock(l.asset_id,l.delivery_date,v.project_type,l.transfer_from_prev,p?.id)).find(Boolean);if(b)return toast(b)}
   const cE=!p?true:canOwn(p)&&can('project_edit')&&ptOK(p.project_type),tr=v.project_type==='Rental';
+  if(cE&&v.project_type==='Maintenance'&&S.ed.qaNew?.status==='requested'&&(p?qaOf(p.id).status:'none')!=='requested'&&!(v.mad_photos&&v.final_check))return toast('The quality audit can be requested only when the boxes “Handover photos taken” and “Final check done” are ticked.');
   if(cE&&v.project_type==='Maintenance'&&String(v.cost??'').trim()!==''&&!/^\d+$/.test(String(v.cost).trim()))return toast('The cost must be a whole number of euros (0 or more).');
   if(cE&&v.project_type==='Maintenance'){
     if(String(v.labour_planned??'').trim()!==''&&!/^\d+$/.test(String(v.labour_planned).trim()))return toast('The planned labour must be a whole number of hours (0 or more).');
