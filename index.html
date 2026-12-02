@@ -639,7 +639,7 @@ function render(){try{updPn();updEndBtn()}catch(_){}
     const cell=(c,i)=>{const k=c[0];let v;
       if(k==='status')v=chip+up;
       else if(k==='ongoing_project'){const pid=S.PN[a.ongoing_project];v=a.ongoing_project?(pid?`<button class="lk" data-pj="${pid}">${esc(a.ongoing_project)}</button>`:esc(a.ongoing_project)):''}
-      else{v=a[k];if(typeof v==='number'&&k!=='purchase_price')v=nfmt(v);if(k==='ce'||k==='outdoor')v=v?'✓':'';if(k==='_av'||k.endsWith('_date'))v=fr(v);if(k==='purchase_price')v=v==null||v===''?'':eur(v);v=esc(v);if(k==='name')v+=asy(a)}
+      else{v=a[k];if(typeof v==='number'&&k!=='purchase_price')v=nfmt(v);else v=nfv(k,v);if(k==='ce'||k==='outdoor')v=v?'✓':'';if(k==='_av'||k.endsWith('_date'))v=fr(v);if(k==='purchase_price')v=v==null||v===''?'':eur(v);v=esc(v);if(k==='name')v+=asy(a)}
       return `<div class="${cl(i)}${k==='name'?'nm':''}${k==='status'?' st':''}"${k==='name'?` data-as="${a.id}" title="${esc(a.model)}"`:''} ${sty(c,i)}>${v}</div>`};
     return `<div class="r${a.id===S.sel?' sel':''}" data-id="${a.id}">${cols.map(cell).join('')}<div class="t" style="width:${W}px"><u class="td" style="left:${dx(TODAY)*DW}px"></u>${bars}${lbl.join('')}${trs}${mk}${wm}</div></div>`};
   const gval=(a,k)=>{let v=a[k];if(k==='ce'||k==='outdoor')v=v?'Yes':'No';return v==null||v===''?'':String(v)},gfmt=(k,v)=>v===''?'(none)':k==='_av'?fr(v):v,lv=gk();
@@ -1381,6 +1381,7 @@ const nfmt=(n,o)=>{if(n==null||n==='')return'';const x=Number(n);if(!isFinite(x)
   return x.toLocaleString('en-GB',o)},
   dn=(x,d)=>Number(x).toFixed(d),
   eur=n=>nfmt(n,{style:'currency',currency:'EUR'});
+const NUMF=['design_pressure','design_temperature','steam_flowrate','net_power','nox_ng_nm3h','nox_lfo_nm3h','length'],nfv=(k,v)=>NUMF.includes(k)&&v!==''&&v!=null&&isFinite(Number(v))?nfmt(Number(v),{maximumFractionDigits:6}):v;
 /* ---------- Second hand (offers of used assets) ---------- */
 const shLang=e=>S.E.find(x=>x.id===e)?.language||'',shDesc=r=>{const l=shLang(r.entity_id);return(S.lang!=='English'&&l&&S.lang===l?r.description||r.description_en:r.description_en||r.description)||''},SH_ST=['For sale','Sold'],shMgr=e=>!!S.me&&(isAdm(S.me)||(S.me.profile==='Entity admin'&&S.me.entity_id===e));
 S.sh={q:'',st:'',rows:[],urls:{}};
@@ -1657,7 +1658,7 @@ function drawUaBody(){
     A=S.ua.filter(a=>(!O.size||O.has(a.entity_id))&&(!T.size||T.has(a.asset_type))),tord=lkAll('asset_type'),by={};
   A.forEach(a=>(by[a.asset_type]??=[]).push(a));
   const uato=S.prefs.uato||[],order=Object.keys(by).sort((a,b)=>{const i=uato.indexOf(a),j=uato.indexOf(b);return i>=0&&j>=0?i-j:i>=0?-1:j>=0?1:b.localeCompare(a,undefined,{sensitivity:'base'})});
-  const cell=(a,k)=>{const v=a[k];if(k==='ce'||k==='outdoor'||k==='feedwater_plant')return v?'✓':'';if(k==='avail')return `<span class="uav ${v<=TODAY?'now':'soon'}">${v<=TODAY?'Available now':fr(v)}</span>`;if(k==='name')return `<button class="lk" data-as2="${a.id}"><b>${esc(v)}</b></button>`;if(k==='owner')return esc(on.get(a.entity_id)||'');return v==null?'':esc(v)};
+  const cell=(a,k)=>{const v=a[k];if(k==='ce'||k==='outdoor'||k==='feedwater_plant')return v?'✓':'';if(k==='avail')return `<span class="uav ${v<=TODAY?'now':'soon'}">${v<=TODAY?'Available now':fr(v)}</span>`;if(k==='name')return `<button class="lk" data-as2="${a.id}"><b>${esc(v)}</b></button>`;if(k==='owner')return esc(on.get(a.entity_id)||'');return v==null?'':esc(nfv(k,v))};
   const NUMK=['design_pressure','design_temperature','steam_flowrate','net_power','nox_ng_nm3h','nox_lfo_nm3h'],sv=(a,k)=>k==='owner'?(on.get(a.entity_id)||''):a[k],
     cmp=(x,y,k)=>{let u=sv(x,k),w=sv(y,k);const eu=u==null||u==='',ew=w==null||w==='';if(eu||ew)return eu&&ew?0:eu?1:-1;if(NUMK.includes(k)&&!isNaN(parseFloat(u))&&!isNaN(parseFloat(w)))return parseFloat(u)-parseFloat(w);if(typeof u==='boolean')return(u?0:1)-(w?0:1);return String(u).localeCompare(String(w),undefined,{numeric:true,sensitivity:'base'})};
   const grp=(t,ti)=>{const us=(S.prefs.uas||{})[t],L=by[t].slice().sort((x,y)=>{if(us&&us.k){const r=cmp(x,y,us.k);if(r)return us.d==='desc'?-r:r}return x.avail<y.avail?-1:x.avail>y.avail?1:x.name.localeCompare(y.name,undefined,{numeric:true})}),cols=UAK.filter(c=>['asset_type','name','model','owner','avail'].includes(c[0])||(c[0]==='description'?L.some(a=>(a.description||'').trim()):afVisible(t,c[0])));
