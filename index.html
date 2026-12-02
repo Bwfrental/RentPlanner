@@ -510,8 +510,10 @@ function ms(id,opts){
   const[k,all]=MS[id],el=$('#'+id),sel=S.f[k]=S.f[k]||[],key=JSON.stringify(opts);
   if(el.dataset.key!==key){el.dataset.key=key;el.querySelector('.mm').innerHTML='<label class="msall"><input type="checkbox" data-msall="1"> All</label>'+opts.map(o=>`<label><input type="checkbox" value="${esc(o[0])}"${sel.includes(o[0])?' checked':''}>${esc(o[1])}</label>`).join('')}
   const nm=opts.filter(o=>sel.includes(o[0])).map(o=>o[1]);
-  {const ac=el.querySelector('[data-msall]');if(ac)ac.checked=opts.length>0&&nm.length===opts.length}
-  {const tt={ft:'Asset type',fs:'Status',fo:'Owner',fme:'Entity type',fae:'Area'}[id]||all;el.querySelector('summary').textContent=!nm.length?all:tt+': '+(nm.length<3?nm.join(', '):nm.length+' selected')}
+  const aS=!nm.length||nm.length===opts.length;
+  el.querySelectorAll('.mm input:not([data-msall])').forEach(i=>i.checked=aS||sel.includes(i.value));
+  {const ac=el.querySelector('[data-msall]');if(ac)ac.checked=aS&&opts.length>0}
+  {const tt={ft:'Asset type',fs:'Status',fo:'Owner',fme:'Entity type',fae:'Area'}[id]||all;el.querySelector('summary').textContent=aS?all:tt+': '+(nm.length<3?nm.join(', '):nm.length+' selected')}
 }
 const GCOL=Object.fromEntries(NC.concat(DET).map(c=>[c[0],c[1].replace(/<br>/g,' ')])),LG={type:'asset_type',owner:'_ent',loc:'_loc'};
 const tIdx=v=>{const i=(S.prefs.torder||[]).indexOf(v);return i<0?9999:i};
@@ -521,7 +523,7 @@ function syncGb(){const g=gk();document.querySelectorAll('#gb select').forEach((
 $('#gb').addEventListener('change',()=>{S.prefs.grp=[...new Set([...document.querySelectorAll('#gb select')].map(x=>x.value).filter(Boolean))];S.coll.clear();savePrefs();syncGb();render()});
 function fillMo(){const ms2=[...new Set(S.A.map(a=>a.model).filter(m=>m&&m!=='-').map(m=>trLvOnly(m)))].sort((x,y)=>x.localeCompare(y,LOC[TR.lang]||undefined,{numeric:true,sensitivity:'base'})),k=TR.lang+'|'+ms2.join('|'),d=$('#dlmo');if(d&&d.dataset.k!==k){d.dataset.k=k;d.innerHTML=ms2.map(m=>`<option value="${esc(m)}">`).join('')}}
 function fill(){fillMo();fTitleAll();ms('ft',lkAll('asset_type').map(x=>[x,x]));ms('fs',STAT.map(x=>[x,x]));ms('fme',['BW Group','External supplier'].map(x=>[x,x]));ms('fae',lkAll('area').map(x=>[x,x]));ms('fo',S.E.map(x=>[x.id,x.name]));ms('fps',['Upcoming','In progress','Closed'].map(x=>[x,x]));ms('fpc',lkAll('commercial_area').map(x=>[x,x]));ms('fpm',S.U.map(u=>[u.id,u.name]));ms('fpt',lkAll('project_type').map(x=>[x,x]));ms('pfe',S.E.map(x=>[x.id,x.name]));ms('pfo',S.E.map(x=>[x.id,x.name]));ms('pfs',['Upcoming','In progress','Closed'].map(x=>[x,x]));ms('pft',lkAll('project_type').map(x=>[x,x]));syncGb()}
-Object.keys(MS).forEach(id=>$('#'+id).querySelector('.mm').onchange=e=>{S.f[MS[id][0]]=[...e.currentTarget.querySelectorAll('input:not([data-msall]):checked')].map(i=>i.value);savePrefs();fill();S.view==='p'?renderPj():render()});
+Object.keys(MS).forEach(id=>$('#'+id).querySelector('.mm').onchange=e=>{{const all_=[...e.currentTarget.querySelectorAll('input:not([data-msall])')],ck_=all_.filter(i=>i.checked);S.f[MS[id][0]]=ck_.length===all_.length?[]:ck_.map(i=>i.value)};savePrefs();fill();S.view==='p'?renderPj():render()});
 document.addEventListener('click',e=>document.querySelectorAll('details.ms[open]').forEach(d=>{if(!d.contains(e.target))d.open=false}));
 [['#fq','q'],['#fp','p'],['#fl','l'],['#fm','m'],['#fmo','mo'],['#fg','g']].forEach(([id,k])=>$(id).oninput=e=>{S.f[k]=e.target.value.toLowerCase().trim();savePrefs();render()});
 $('#bd').onclick=()=>{S.det=!S.det;$('#bd').classList.toggle('on',S.det);savePrefs();render()};
@@ -1131,7 +1133,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
   const box=t.closest('.mm,.msl'),its=[...box.querySelectorAll('input:not([data-msall])')].filter(i=>!i.disabled);its.forEach(i=>i.checked=t.checked);
   if(its.length)its[0].dispatchEvent(new Event('change',{bubbles:true}))},true);
 function msHtml(k,title,opts,sel,locked){
-  const n=sel.length;return `<details class="ms" data-ms="${k}"><summary>${title}: <b>${n?(n===1?esc(opts.find(o=>o[0]===sel[0])?.[1]||''):n+' selected'):'All'}</b></summary><div class="msl"><label class="msall"><input type="checkbox" data-msall="${k}"${n>0&&opts.length>0&&opts.every(o=>sel.includes(o[0]))?' checked':''}${locked?' disabled':''}> All</label>${opts.map(o=>`<label><input type="checkbox" data-msv="${k}" value="${esc(o[0])}"${sel.includes(o[0])?' checked':''}${locked?' disabled':''}> ${esc(o[1])}</label>`).join('')}</div></details>`;
+  const n=sel.length,aS=!locked&&(n===0||(opts.length>0&&opts.every(o=>sel.includes(o[0]))));return `<details class="ms" data-ms="${k}"><summary>${title}: <b>${aS?'All':n?(n===1?esc(opts.find(o=>o[0]===sel[0])?.[1]||''):n+' selected'):'All'}</b></summary><div class="msl"><label class="msall"><input type="checkbox" data-msall="${k}"${aS&&opts.length>0?' checked':''}${locked?' disabled':''}> All</label>${opts.map(o=>`<label><input type="checkbox" data-msv="${k}" value="${esc(o[0])}"${aS||sel.includes(o[0])?' checked':''}${locked?' disabled':''}> ${esc(o[1])}</label>`).join('')}</div></details>`;
 }
 const DSH=[['m','Maintenance'],['r','Rental activity'],['f','Fleet management']],FEA=[['dcr','Delivery condition report'],['msi','Maintenance project - Specific information'],['pri','Pre-return inspection']],ACC=DSH.concat(FEA);
 function dashCfg(){try{const o=JSON.parse(S.CFG?.dash_access||'{}');return o&&typeof o==='object'?o:{}}catch(_){return{}}}
