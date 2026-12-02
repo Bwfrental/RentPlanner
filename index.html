@@ -1376,11 +1376,10 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented)
 {const m=document.getElementById('modal');if(m)new MutationObserver(()=>dockClose(m)).observe(m,{childList:true,subtree:true});
  new MutationObserver(ms=>ms.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1&&n.classList&&(n.classList.contains('cmb')||n.querySelector?.('.cmb')))dockClose(n)}))).observe(document.body,{childList:true})}
 
-/* ---------- number formats: French = space (no thousands separator) + decimal comma; other languages unchanged ---------- */
+/* ---------- number formats: English format for all languages (1,234.5) ---------- */
 const nfmt=(n,o)=>{if(n==null||n==='')return'';const x=Number(n);if(!isFinite(x))return String(n);
-  if(S.lang==='French')return x.toLocaleString('fr-FR',o).replace(/[\u202F\u00A0]/g,'\u00A0');
   return x.toLocaleString('en-GB',o)},
-  dn=(x,d)=>S.lang==='French'?nfmt(x,{minimumFractionDigits:d,maximumFractionDigits:d}):Number(x).toFixed(d),
+  dn=(x,d)=>Number(x).toFixed(d),
   eur=n=>nfmt(n,{style:'currency',currency:'EUR'});
 /* ---------- Second hand (offers of used assets) ---------- */
 const shLang=e=>S.E.find(x=>x.id===e)?.language||'',shDesc=r=>{const l=shLang(r.entity_id);return(S.lang!=='English'&&l&&S.lang===l?r.description||r.description_en:r.description_en||r.description)||''},SH_ST=['For sale','Sold'],shMgr=e=>!!S.me&&(isAdm(S.me)||(S.me.profile==='Entity admin'&&S.me.entity_id===e));
