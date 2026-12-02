@@ -490,7 +490,7 @@ async function load(force){
     S.PJ=Object.fromEntries(p.map(x=>[x.id,x]));S.EN=Object.fromEntries(e.map(x=>[x.id,x.name]));
     S.OBL=ob;S.OB={};ob.slice().sort((x,y)=>x.pos-y.pos).forEach(b=>(S.OB[b.project_id]??=[]).push(b));S.PN=Object.fromEntries(p.map(x=>[x.project_name,x.id]));
     S.BA={};l.forEach(x=>(S.BA[x.asset_id]??=[]).push(x));
-    try{const r=await sb.rpc('asset_availability');S.AV=r.error?null:Object.fromEntries((r.data||[]).map(x=>[x.id,x.avail]))}catch(_){S.AV=null}
+    try{const r=await sb.rpc('asset_availability');S.AVL=r.error?null:Object.fromEntries((r.data||[]).map(x=>[x.id,x.avail]))}catch(_){S.AVL=null}
     S.perm={};rp.forEach(r=>(S.perm[r.role]??={})[r.permission]=r.allowed);applyPerms();
     fill();render();if(S.view==='k')calcKpi();else if(S.view==='w')renderWs();else if(S.view==='p')renderPj();else if(S.view==='u')renderUa();
     if(S.ed&&!$('#modal').hidden&&S.ed.p){const n=S.PJ[S.ed.p.id];if(n&&n.version!==S.ed.p.version)toast('This project was modified by someone else. Close and reopen it before saving.')}
@@ -537,7 +537,7 @@ const goToday=()=>{const off=(S.cols||[]).slice(S.n).reduce((t,c)=>t+colW(c[0]),
 /* ---------- planning (Gantt) ---------- */
 function avail(a){
   if(['Scrapped','Sold','Lost'].includes(a.lifecycle))return '';
-  if(S.AV&&S.AV[a.id])return S.AV[a.id];
+  if(S.AVL&&S.AVL[a.id])return S.AVL[a.id];
   /* fallback (function asset_availability not installed): same rule on the projects visible to the user */
   let m=null,ty='';(S.BA[a.id]||[]).forEach(l=>{const p=S.PJ[l.project_id];if(p&&p.active&&l.end_date&&(m==null||l.end_date>m||(l.end_date===m&&p.project_type==='Rental'))){m=l.end_date;ty=p.project_type}});
   if(m==null)return TODAY;
