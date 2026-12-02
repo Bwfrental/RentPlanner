@@ -1382,6 +1382,20 @@ const nfmt=(n,o)=>{if(n==null||n==='')return'';const x=Number(n);if(!isFinite(x)
   dn=(x,d)=>Number(x).toFixed(d),
   eur=n=>nfmt(n,{style:'currency',currency:'EUR'});
 const NUMF=['design_pressure','design_temperature','steam_flowrate','net_power','nox_ng_nm3h','nox_lfo_nm3h','length'],nfv=(k,v)=>NUMF.includes(k)&&v!==''&&v!=null&&isFinite(Number(v))?nfmt(Number(v),{maximumFractionDigits:6}):v;
+/* ---------- numeric inputs: English format (1,234.5) shown when not editing; .value always returns the raw number (1234.5) ---------- */
+(function(){const dsc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value'),ng=dsc.get,ns=dsc.set;
+  const fmtI=r=>{const m=/^(-?)(\d+)(\.\d*)?$/.exec(r);return m?m[1]+m[2].replace(/\B(?=(\d{3})+(?!\d))/g,',')+(m[3]||''):r};
+  function enh(el){if(el._nf)return;el._nf=1;
+    const int=el.getAttribute('step')==='1',neg=!(el.hasAttribute('min')&&Number(el.getAttribute('min'))>=0);let raw=ng.call(el);
+    const clean=t=>{let x=String(t).replace(/[^\d.\-]/g,'');if(int)x=x.replace(/\./g,'');else{const i=x.indexOf('.');if(i>=0)x=x.slice(0,i+1)+x.slice(i+1).replace(/\./g,'')}x=x.replace(/(?!^)-/g,'');if(!neg)x=x.replace(/-/g,'');return x};
+    const show=()=>ns.call(el,document.activeElement===el?raw:fmtI(raw));
+    el.type='text';el.setAttribute('inputmode',int?'numeric':'decimal');el.setAttribute('autocomplete','off');
+    Object.defineProperty(el,'value',{get:()=>raw,set:v=>{raw=v==null?'':clean(v);show()},configurable:true});
+    el.addEventListener('input',()=>{const t=ng.call(el),c=clean(t);raw=c;if(c!==t){const p=el.selectionStart;ns.call(el,c);try{el.setSelectionRange(Math.max(0,p-1),Math.max(0,p-1))}catch(_){}}});
+    el.addEventListener('focus',show);el.addEventListener('blur',show);show()}
+  const scan=n=>{if(n.nodeType!==1)return;if(n.matches('input[type=number]'))enh(n);n.querySelectorAll('input[type=number]').forEach(enh)};
+  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(scan))).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener('DOMContentLoaded',()=>scan(document.documentElement))})();
 /* ---------- Second hand (offers of used assets) ---------- */
 const shLang=e=>S.E.find(x=>x.id===e)?.language||'',shDesc=r=>{const l=shLang(r.entity_id);return(S.lang!=='English'&&l&&S.lang===l?r.description||r.description_en:r.description_en||r.description)||''},SH_ST=['For sale','Sold'],shMgr=e=>!!S.me&&(isAdm(S.me)||(S.me.profile==='Entity admin'&&S.me.entity_id===e));
 S.sh={q:'',st:'',rows:[],urls:{}};
