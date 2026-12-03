@@ -854,7 +854,7 @@ ${pvBlock(v,dz)}
 <div style="margin-top:8px">${a&&can('asset_create')?'<button id="aclone">Clone this asset sheet</button>':''}${a&&can('asset_delete')&&canEnt(a.entity_id)?'<button class="d" id="adel" style="margin-left:14px">Delete asset</button>':''}</div><div id="delmsg"></div>
   ${al?`<div style="max-height:150px;overflow:auto"><table><tr><th>Project</th><th>Location / client (or workshop)</th><th>Type</th><th>Period</th><th>Project block</th><th>Project status</th></tr>${al}</table></div>`:''}
   <p style="font-size:12px;color:var(--grey)">${ro?'Read-only: you do not have permission to edit assets.':(cC||cD)&&!cA&&!cB?(cC&&cD?'You can only edit the “Connection points” tab and the “Workshop status”.':cD?'You can only edit the “Workshop status”.':'You can only edit the “Connection points” tab.'):'Scrapped / Sold / Lost: the date must be on or after the end of the asset’s last open project.'}</p>
-  <div class="updrow" style="text-align:right;margin-top:6px">${a?`<button type="button" class="lk" data-hist="${a.id}" title="Show the modification history">Updated: ${esc(fr(v.updated_on))}</button>`:`Updated: ${esc(fr(v.updated_on))}`}</div>
+  <div class="updrow" style="text-align:right;margin-top:6px">${a&&!asConf(a)?`<button type="button" class="lk" data-hist="${a.id}" title="Show the modification history">Updated: ${esc(fr(v.updated_on))}</button>`:`Updated: ${esc(fr(v.updated_on))}`}</div>
   </div><div id="tcp" hidden></div>
   <div class="bt">${ro?'':'<button class="p" id="asv">Save</button>'}<button id="cx">Close</button></div></div>`;
   asUpd('init');if(a)loadDs();
