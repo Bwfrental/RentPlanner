@@ -1146,7 +1146,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 function msHtml(k,title,opts,sel,locked){
   const n=sel.length,aS=!locked&&(n===0||(opts.length>0&&opts.every(o=>sel.includes(o[0]))));return `<details class="ms" data-ms="${k}"><summary>${title}: <b>${aS?'All':n?(n===1?esc(opts.find(o=>o[0]===sel[0])?.[1]||''):n+' selected'):'All'}</b></summary><div class="msl"><label class="msall"><input type="checkbox" data-msall="${k}"${aS&&opts.length>0?' checked':''}${locked?' disabled':''}> All</label>${opts.map(o=>`<label><input type="checkbox" data-msv="${k}" value="${esc(o[0])}"${aS||sel.includes(o[0])?' checked':''}${locked?' disabled':''}> ${esc(o[1])}</label>`).join('')}</div></details>`;
 }
-const DSH=[['m','Maintenance'],['r','Rental activity'],['f','Fleet management'],['b','BWG cockpit']],PGS=[['pg_g','Gantt'],['pg_k','KPIs'],['pg_w','Flow'],['pg_p','Projects'],['pg_d','Dashboard'],['pg_u','Upcoming availabilities'],['pg_h','Second hand'],['pg_e','Events history']],FEA=[['dcr','Delivery condition report'],['msi','Maintenance project - Specific information'],['pri','Pre-return inspection']],ACC=PGS.concat(DSH,FEA);
+const DSH=[['m','Maintenance'],['r','Rental activity'],['f','Fleet management'],['b','BWG cockpit']],PGS=[['pg_g','Gantt'],['pg_w','Flow'],['pg_p','Projects'],['pg_d','Dashboard'],['pg_u','Upcoming availabilities'],['pg_h','Second hand'],['pg_e','Events history']],FEA=[['dcr','Delivery condition report'],['msi','Maintenance project - Specific information'],['pri','Pre-return inspection']],ACC=PGS.concat(DSH,FEA);
 function areaCfg(){try{const o=JSON.parse(S.CFG?.area_access||'{}');return o&&typeof o==='object'?o:{}}catch(_){return{}}}
 /* Commercial area usable by entity (Admin > Lists): no setting for a value = usable by every entity; only BW Group entities are restricted */
 function areaAllowed(v,ent){const e=S.E.find(x=>x.id===ent);if(!e||e.main_entity!=='BW Group')return true;const c=areaCfg()[v];return !Array.isArray(c)||c.includes(ent)}
@@ -1161,7 +1161,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function renderDash(){dsMark();
   if(!DSH.some(x=>dashAllowed(x[0]))){$('#dbp').innerHTML='<p class="inf">No dashboard is available for your entity.</p>';$('#dbx').innerHTML='';return}
   const lock=!PRIV(S.me)&&areaIds().length<2,eo=(PRIV(S.me)?S.E.filter(x=>x.active):areaEnts()).map(x=>[x.id,x.name]).sort((a,b)=>a[1].localeCompare(b[1]));
-  $('#dbp').innerHTML=`<div style="margin-bottom:8px"><button type="button" id="dsrf">↻ Refresh data</button></div><fieldset class="ob"${dsSub()==='b'?' hidden':''}><legend>Main filters</legend><div class="dsf"><span id="dsm1">${msHtml('e','Entity',eo,lock?[S.me.entity_id||'-']:dsE(),lock)}</span>${dsSub()==='m'?'':`<span id="dsm2">${msHtml('t','Asset type',lkAll('asset_type').map(x=>[x,x]),dsT(),false)}</span>`}</div></fieldset><div id="dbx"></div>`;
+  $('#dbp').innerHTML=`<div style="margin-bottom:8px"><button type="button" id="dsrf">↻ Refresh data</button>${dsSub()==='b'?kLeg():''}</div><fieldset class="ob"${dsSub()==='b'?' hidden':''}><legend>Main filters</legend><div class="dsf"><span id="dsm1">${msHtml('e','Entity',eo,lock?[S.me.entity_id||'-']:dsE(),lock)}</span>${dsSub()==='m'?'':`<span id="dsm2">${msHtml('t','Asset type',lkAll('asset_type').map(x=>[x,x]),dsT(),false)}</span>`}</div></fieldset><div id="dbx"></div>`;
   renderDashBody();
 }
 function pieSvg(data){
@@ -1246,11 +1246,12 @@ function cockPie(name,c){
 function renderCockpit(){
   const TY=lkAll('asset_type'),sel=S.prefs.dsc||[],one=sel.length===1&&sel[0]==='Steam boiler',mn=one&&S.prefs.cbmin!==''&&S.prefs.cbmin!=null?Number(S.prefs.cbmin):null,mx=one&&S.prefs.cbmax!==''&&S.prefs.cbmax!=null?Number(S.prefs.cbmax):null;
   const by={};
-  S.A.filter(a=>!DEAD.includes(a.status)&&CBG[a.status]&&(!sel.length||sel.includes(a.asset_type))&&(!one||((mn==null||Number(a.steam_flowrate)>=mn)&&(mx==null||Number(a.steam_flowrate)<=mx)&&(mn==null&&mx==null||(a.steam_flowrate!==''&&a.steam_flowrate!=null))))).forEach(a=>{const c=by[a.entity_id]??={Rented:0,Maintenance:0,Available:0};c[CBG[a.status]]++});
+  S.A.filter(a=>S.E.find(x=>x.id===a.entity_id)?.main_entity==='BW Group'&&!DEAD.includes(a.status)&&CBG[a.status]&&(!sel.length||sel.includes(a.asset_type))&&(!one||((mn==null||Number(a.steam_flowrate)>=mn)&&(mx==null||Number(a.steam_flowrate)<=mx)&&(mn==null&&mx==null||(a.steam_flowrate!==''&&a.steam_flowrate!=null))))).forEach(a=>{const c=by[a.entity_id]??={Rented:0,Maintenance:0,Available:0};c[CBG[a.status]]++});
   const rows=Object.entries(by).map(([id,c])=>({id,c,t:c.Rented+c.Maintenance+c.Available,n:S.EN[id]||'?'})).sort((a,b)=>b.t-a.t||a.n.localeCompare(b.n));
   const lg=['Rented','Maintenance','Available'].map(k=>`<span><i style="background:${SC[k]}"></i>${k}</span>`).join('');
   const fl=one?`<span class="cbf"><b>Steam flow rate (kg/h)</b> <label>Min <input type="number" min="0" data-cbf="cbmin" value="${esc(S.prefs.cbmin??'')}" style="width:90px"></label> <label>Max <input type="number" min="0" data-cbf="cbmax" value="${esc(S.prefs.cbmax??'')}" style="width:90px"></label></span>`:'';
-  $('#dbx').innerHTML=`<div style="display:block;width:100%"><div class="dc" style="margin-bottom:0;flex:1 1 100%;width:100%;box-sizing:border-box"><h4 style="text-align:left">${esc(trStr('Assets by fleet and status'))}</h4><div style="margin:2px 0 8px;text-align:left;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span id="dsf_c">${msHtml('c','Asset type',TY.map(x=>[x,x]),[...sel],false)}</span>${fl}<span class="lg" style="margin:0">${lg}</span></div>${rows.length?`<div class="cpr">${rows.map(r=>cockPie(r.n,r.c)).join('')}</div>`:'<p class="inf">No data.</p>'}</div></div>`}
+  $('#dbx').innerHTML=`<div style="display:block;width:100%"><div class="dc" style="margin-bottom:0;flex:1 1 100%;width:100%;box-sizing:border-box"><h4 style="text-align:left">${esc(trStr('Assets by fleet and status'))}</h4><div style="margin:2px 0 8px;text-align:left;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span id="dsf_c">${msHtml('c','Asset type',TY.map(x=>[x,x]),[...sel],false)}</span>${fl}<span class="lg" style="margin:0">${lg}</span></div>${rows.length?`<div class="cpr">${rows.map(r=>cockPie(r.n,r.c)).join('')}</div>`:'<p class="inf">No data.</p>'}</div><div class="dc" style="margin:12px 0 0;flex:1 1 100%;width:100%;box-sizing:border-box"><h4 style="text-align:left">${esc(trStr('Time per status'))}</h4><div id="kpx" style="text-align:left"></div></div></div>`;
+  buildKpi()}
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.cbf===undefined)return;S.prefs[t.dataset.cbf]=t.value;savePrefs();renderDashBody()});
 function renderDashBody0(){
   if(dsSub()==='b')return renderCockpit();
@@ -1374,7 +1375,7 @@ function renderDashBody0(){
   else $('#dbx').innerHTML=`${endP}${dal}<div class="dr0">${qac}</div><div class="dr1">${card('Assets by status',pieSvg(st))}${card('Projects in progress by type',pieSvg(pt))}${card('Assets currently rented: short / long term',pieSvg(rt))}</div>
   <h3 class="mf">Main figures</h3><div class="dr3">${bubs}</div>${card('Assets still alive by type',`<div class="dr4">${tb}</div>`,'w')}${hso}`;
 }
-$('#dbp').addEventListener('change',e=>{const t=e.target;if(t.dataset.msv===undefined||t.disabled)return;const k=t.dataset.msv,v=[...document.querySelectorAll(`#dbp [data-msv="${k}"]:checked`)].map(x=>x.value);
+$('#dbp').addEventListener('change',e=>{const t=e.target;if(t.dataset.msv===undefined||t.disabled)return;const k=t.dataset.msv;if(k==='kt'||k==='ko')return;const v=[...document.querySelectorAll(`#dbp [data-msv="${k}"]:checked`)].map(x=>x.value);
   if(DSF[k]){S.prefs[DSF[k]]=v;savePrefs();renderDashBody();const d0=document.querySelector('#dsf_'+k+' details');if(d0)d0.open=true;return}
   S.prefs[dsKey(k)]=v;savePrefs();const o=k==='e'?(PRIV(S.me)?S.E:areaEnts()).map(x=>[x.id,x.name]):lkAll('asset_type').map(x=>[x,x]);
   const w=$(k==='e'?'#dsm1':'#dsm2'),open=w.firstElementChild.open;w.innerHTML=msHtml(k,k==='e'?'Entity':'Asset type',o,v,false);w.firstElementChild.open=open;renderDashBody()});
@@ -1754,7 +1755,7 @@ function initKp(){
   const y=+TODAY.slice(0,4),md=TODAY.slice(4),wt=mon(TODAY);
   return{per:[{on:true,from:y+'-01-01',to:TODAY},{on:false,from:(y-1)+'-01-01',to:(y-1)+md},{on:false,from:(y-2)+'-01-01',to:(y-2)+md}],grp:'all',type:'',owner:'',x:30,wt,wf:new Date(Date.parse(wt)-25*7*DAY).toISOString().slice(0,10)};
 }
-const kpiOwner=()=>{const o=S.kp.owner,raw=Array.isArray(o)?o:o?[o]:[];if(PRIV(S.me))return raw;const a=areaIds(),me=S.me.entity_id||'-';if(a.length<2||!Array.isArray(o))return[me];const v=raw.filter(x=>a.includes(x));return v.length?v:a},kpiTypes=()=>{const t=S.kp.type;return Array.isArray(t)?t:t?[t]:[]},kpiAssets=()=>S.A.filter(a=>a.status!=='In production'&&(!kpiTypes().length||kpiTypes().includes(a.asset_type))&&(!kpiOwner().length||kpiOwner().includes(a.entity_id)));
+const kpiOwner=()=>{const o=S.kp.owner,raw=Array.isArray(o)?o:o?[o]:[];if(PRIV(S.me))return raw;const a=areaIds(),me=S.me.entity_id||'-';if(a.length<2||!Array.isArray(o))return[me];const v=raw.filter(x=>a.includes(x));return v.length?v:a},kpiTypes=()=>{const t=S.kp.type;return Array.isArray(t)?t:t?[t]:[]},kpiAssets=()=>S.A.filter(a=>a.status!=='In production'&&(!kpiTypes().length||kpiTypes().includes(a.asset_type))&&(!kpiOwner().length||kpiOwner().includes(a.entity_id))&&kSteamOk(a));
 // life window of an asset: from its manufacture date to its destruction / sale / loss date; assets In production are excluded
 /* current workshop status after the last project: Maybe lost -> Rented group; Return to be confirmed / Maintenance to be done / To be repaired -> Maintenance group */
 const KPI_G={'Maybe lost':'r','Return to be confirmed':'m','Maintenance to be done':'m','To be repaired':'m','To be scrapped':'m'};
@@ -1781,10 +1782,13 @@ function statusAt(a,d){
 }
 const kLeg=()=>{const g=(h,l)=>`<span style="margin-right:18px;display:inline-block"><b>${h}</b> <span>=</span> ${l.map(x=>`<span>${x}</span>`).join(', ')}</span>`;
   return `<div class="inf" style="margin:2px 0 8px"><span style="margin-right:8px">KPI groups of asset statuses:</span>${g('Rented',['Rented','In transfer','Maybe lost'])}${g('Maintenance',['Maintenance','Return to be confirmed','Maintenance to be done','To be repaired','To be scrapped'])}${g('Available',['Available'])}</div>`};
+const kOne=()=>{const t=kpiTypes();return t.length===1&&t[0]==='Steam boiler'},kNum=v=>v===''||v==null||isNaN(Number(v))?null:Number(v);
+const kSteamOk=a=>{if(!kOne())return true;const mn=kNum(S.prefs.ktmin),mx=kNum(S.prefs.ktmax);return (mn==null||Number(a.steam_flowrate)>=mn)&&(mx==null||Number(a.steam_flowrate)<=mx)&&(mn==null&&mx==null||(a.steam_flowrate!==''&&a.steam_flowrate!=null))};
+const kSteamUi=()=>kOne()?`<span class="cbf"><b>Steam flow rate (kg/h)</b> <label>Min <input type="number" min="0" data-kbf="ktmin" value="${esc(S.prefs.ktmin??'')}" style="width:90px"></label> <label>Max <input type="number" min="0" data-kbf="ktmax" value="${esc(S.prefs.ktmax??'')}" style="width:90px"></label></span>`:'';
 function buildKpi(){
   const k=S.kp=S.kp||initKp(),op=(arr,sel)=>arr.map(o=>`<option value="${esc(o[0])}"${o[0]===sel?' selected':''}>${esc(o[1])}</option>`).join('');
-  $('#kpi').innerHTML=`<fieldset class="ob"><legend>Main filters</legend><div class="kc"><span id="kmo">${msHtml('ko','Owner',(PRIV(S.me)?S.E:areaEnts()).map(x=>[x.id,x.name]),kpiOwner(),!PRIV(S.me)&&areaIds().length<2)}</span>
-  <span id="kms">${msHtml('k','Asset type',lkAll('asset_type').map(x=>[x,x]),kpiTypes(),false)}</span></div></fieldset><h3>Time per status</h3>${kLeg()}
+  const host=$('#kpx');if(!host)return;host.innerHTML=`<fieldset class="ob"><legend>Main filters</legend><div class="kc"><span id="kmo">${msHtml('ko','Owner',(PRIV(S.me)?S.E:areaEnts()).map(x=>[x.id,x.name]),kpiOwner(),!PRIV(S.me)&&areaIds().length<2)}</span>
+  <span id="kms">${msHtml('kt','Asset type',lkAll('asset_type').map(x=>[x,x]),kpiTypes(),false)}</span>${kSteamUi()}</div></fieldset>
   <div class="kc"><label>Set 3 consecutive periods of <input type="number" id="kx" min="1" max="3650" value="${k.x}" style="width:76px"> days, ending today</label><button id="kset">Apply</button></div>
   <div class="kc"><b>Periods</b>${k.per.map((p,i)=>`<label><span class="pt">${'ABC'[i]}</span>${i?`<input type="checkbox" data-kon="${i}"${p.on?' checked':''} title="Compare with this period">`:''}<input type="date" data-kf="${i}" value="${p.from}"> → <input type="date" data-kt="${i}" value="${p.to}"></label>`).join('')}</div>
   <div class="kc"><label>Group by <select data-kg="1">${op([['all','All assets'],['type','Asset type'],['owner','Owner'],['asset','Asset']],k.grp)}</select></label></div>
@@ -1792,21 +1796,24 @@ function buildKpi(){
 `;
   calcKpi();
 }
-$('#kpi').onclick=e=>{
-  if(e.target.id!=='kset')return;
+document.addEventListener('click',e=>{
+  if(e.target.id!=='kset'||!e.target.closest('#kpx'))return;
   const k=S.kp,x=Math.max(1,Math.min(3650,parseInt($('#kx').value)||30)),add=(d,n)=>new Date(Date.parse(d)+n*DAY).toISOString().slice(0,10);
   k.x=x;[2,1,0].forEach((i,j)=>{const to=add(TODAY,-j*x);k.per[i]={on:true,from:add(to,1-x),to}});buildKpi();savePrefs();
-};
-$('#kpi').onchange=e=>{
+});
+document.addEventListener('change',e=>{
+  if(!e.target.closest||!e.target.closest('#kpx'))return;
   const t=e.target,d=t.dataset,k=S.kp;if(!k)return;
-  if(d.msv==='k'){k.type=[...document.querySelectorAll('#kpi [data-msv="k"]:checked')].map(x=>x.value);const w=$('#kms'),op=w.firstElementChild.open;w.innerHTML=msHtml('k','Asset type',lkAll('asset_type').map(x=>[x,x]),k.type,false);w.firstElementChild.open=op;savePrefs();calcKpi();return}
-  if(d.msv==='ko'){k.owner=[...document.querySelectorAll('#kpi [data-msv="ko"]:checked')].map(x=>x.value);const w=$('#kmo'),op=w.firstElementChild.open;w.innerHTML=msHtml('ko','Owner',(PRIV(S.me)?S.E:areaEnts()).map(x=>[x.id,x.name]),kpiOwner(),!PRIV(S.me)&&areaIds().length<2);w.firstElementChild.open=op;savePrefs();calcKpi();return}
+  if(d.kbf!==undefined){S.prefs[d.kbf]=t.value;savePrefs();calcKpi();return}
+  if(d.msv==='kt'){k.type=[...document.querySelectorAll('#kpx [data-msv="kt"]:checked')].map(x=>x.value);savePrefs();buildKpi();const w=$('#kms');if(w&&w.firstElementChild)w.firstElementChild.open=true;return}
+  if(d.msv==='ko'){k.owner=[...document.querySelectorAll('#kpx [data-msv="ko"]:checked')].map(x=>x.value);const w=$('#kmo'),op=w.firstElementChild.open;w.innerHTML=msHtml('ko','Owner',(PRIV(S.me)?S.E:areaEnts()).map(x=>[x.id,x.name]),kpiOwner(),!PRIV(S.me)&&areaIds().length<2);w.firstElementChild.open=op;savePrefs();calcKpi();return}
   if(d.kon!==undefined)k.per[d.kon].on=t.checked;
   else if(d.kf!==undefined)k.per[d.kf].from=t.value;else if(d.kt!==undefined)k.per[d.kt].to=t.value;
   else if(d.kg!==undefined)k.grp=t.value;else if(d.kty!==undefined)k.type=t.value;
   savePrefs();calcKpi();
-};
+});
 function calcKpi(){
+  if(!$('#kres'))return;
   const k=S.kp,A=kpiAssets(),P=k.per.map((p,i)=>({...p,i})).filter(p=>p.on&&p.from&&p.to);
   if(!P.length||P.some(p=>p.from>p.to))$('#kres').innerHTML='<p class="inf">Choose valid periods (start date before end date).</p>';
   else{
@@ -1822,7 +1829,7 @@ function calcKpi(){
         h+=`<tr><td><i class="dot" style="background:${SC[lab]}"></i>${lab}</td>${P.map((p,j)=>{const v=val(j),x=pc(v,g.t[j]),x0=pc(val(0),g.t[0]);
           const dl=j&&x!=null&&x0!=null?`<span class="dl">${x>=x0?'▲':'▼'} ${dn(Math.abs(x-x0),1)} pt</span>`:'';
           return `<td>${nf(v)}</td><td>${x==null?'–':dn(x,1)+'%'}${dl}</td>`}).join('')}</tr>`})});
-    $('#kres').innerHTML=h+`</table><p class="inf">Life days exclude the days before the manufacture date, the days after the destruction / sale / loss date. Rented = Rented, In transfer and Maybe lost. Maintenance = Maintenance, Return to be confirmed, Maintenance to be done and To be repaired. <span>“To be scrapped” also counts as Maintenance.</span> Available = all the other life days. ▲▼ = difference in percentage points versus period A.</p>`;
+    $('#kres').innerHTML=h+`</table><p class="inf">Life days exclude the days before the manufacture date, the days after the destruction / sale / loss date. Available = all the other life days (see the status groups under “Refresh data”). ▲▼ = difference in percentage points versus period A.</p>`;
   }
 }
 function chartKpi(el,A){
@@ -2348,9 +2355,9 @@ const canLines=(p,l)=>{if(isAdm(S.me))return true;const a=l&&S.AM[l.asset_id];re
 const canOwn=p=>isAdm(S.me)||(!!p&&!!S.me.entity_id&&pjEnt(p)===S.me.entity_id),addD=(d,n)=>new Date(Date.parse(d)+n*DAY).toISOString().slice(0,10);
 const capLow=t=>t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():t;
 const normLoc=t=>(t||'').toUpperCase();
-function applyPerms(){[['vg','page_gantt'],['vk','page_kpi'],['vw','page_workshop'],['vp','page_projects'],['vd','page_dashboard'],['ve','page_events'],['vu','page_upcoming'],['vh','page_second_hand']].forEach(([i,k])=>$('#'+i).hidden=!can(k)||!featOn('pg_'+i.slice(1)));
+function applyPerms(){[['vg','page_gantt'],['vk','page_kpi'],['vw','page_workshop'],['vp','page_projects'],['vd','page_dashboard'],['ve','page_events'],['vu','page_upcoming'],['vh','page_second_hand']].forEach(([i,k])=>$('#'+i).hidden=i==='vk'||!can(k)||!featOn('pg_'+i.slice(1)));
   $('#bas').hidden=!(!S.sim&&(isAdm(S.real)||can('connect_as')));$('#bxl').hidden=!can('export_excel');$('#simb').hidden=!S.sim;$('#simn').textContent=S.me.name+' ('+S.me.profile+')';
-  {const pg={g:'page_gantt',k:'page_kpi',w:'page_workshop',p:'page_projects',d:'page_dashboard',e:'page_events',u:'page_upcoming',h:'page_second_hand'};const pgOn=x=>can(pg[x])&&featOn('pg_'+x);if(!pgOn(S.view)){const f=Object.keys(pg).find(pgOn);if(f)setView(f)}}$('#bad').hidden=!(isAdm(S.me)||can('admin_lists')||can('admin_translation'));$('#bna').hidden=!can('asset_create');$('#bwr').hidden=!can('project_lines');$('#bn').hidden=!can('project_create');$('#who').textContent=S.real.name+' · '+S.real.profile}
+  {const pg={g:'page_gantt',w:'page_workshop',p:'page_projects',d:'page_dashboard',e:'page_events',u:'page_upcoming',h:'page_second_hand'};const pgOn=x=>can(pg[x])&&featOn('pg_'+x);if(!pgOn(S.view)){const f=Object.keys(pg).find(pgOn);if(f)setView(f)}}$('#bad').hidden=!(isAdm(S.me)||can('admin_lists')||can('admin_translation'));$('#bna').hidden=!can('asset_create');$('#bwr').hidden=!can('project_lines');$('#bn').hidden=!can('project_create');$('#who').textContent=S.real.name+' · '+S.real.profile}
 async function fn(b){const{data,error}=await sb.functions.invoke('manage-users',{body:b});
   if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch{}toast(m);return null}
   if(data?.error){toast(data.error);return null}return data}
