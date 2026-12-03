@@ -1250,7 +1250,7 @@ function renderCockpit(){
   const rows=Object.entries(by).map(([id,c])=>({id,c,t:c.Rented+c.Maintenance+c.Available,n:S.EN[id]||'?'})).sort((a,b)=>b.t-a.t||a.n.localeCompare(b.n));
   const lg=['Rented','Maintenance','Available'].map(k=>`<span><i style="background:${SC[k]}"></i>${k}</span>`).join('');
   const fl=one?`<span class="cbf"><b>Steam flow rate (kg/h)</b> <label>Min <input type="number" min="0" data-cbf="cbmin" value="${esc(S.prefs.cbmin??'')}" style="width:90px"></label> <label>Max <input type="number" min="0" data-cbf="cbmax" value="${esc(S.prefs.cbmax??'')}" style="width:90px"></label></span>`:'';
-  $('#dbx').innerHTML=`<div class="dr0"></div><div class="dc" style="margin-bottom:0"><h4 style="text-align:left">${esc(trStr('Assets by fleet and status'))}</h4><div style="margin:2px 0 8px;text-align:left;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span id="dsf_c">${msHtml('c','Asset type',TY.map(x=>[x,x]),[...sel],false)}</span>${fl}<span class="lg" style="margin:0">${lg}</span></div>${rows.length?`<div class="cpr">${rows.map(r=>cockPie(r.n,r.c)).join('')}</div>`:'<p class="inf">No data.</p>'}</div>`}
+  $('#dbx').innerHTML=`<div style="display:block;width:100%"><div class="dc" style="margin-bottom:0;flex:1 1 100%;width:100%;box-sizing:border-box"><h4 style="text-align:left">${esc(trStr('Assets by fleet and status'))}</h4><div style="margin:2px 0 8px;text-align:left;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span id="dsf_c">${msHtml('c','Asset type',TY.map(x=>[x,x]),[...sel],false)}</span>${fl}<span class="lg" style="margin:0">${lg}</span></div>${rows.length?`<div class="cpr">${rows.map(r=>cockPie(r.n,r.c)).join('')}</div>`:'<p class="inf">No data.</p>'}</div></div>`}
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.cbf===undefined)return;S.prefs[t.dataset.cbf]=t.value;savePrefs();renderDashBody()});
 function renderDashBody0(){
   if(dsSub()==='b')return renderCockpit();
@@ -1363,7 +1363,7 @@ function renderDashBody0(){
     const hWp=hx('p','Maintenance projects in progress by workshop',pmA.map(p=>({k:wfind(p.location_name),t:pty(p)})).filter(r=>r.k),'#4a9d8f','project(s)','1 1 300px');
     const hPm=hx('q','Maintenance projects in progress by project manager',pmA.map(p=>({k:S.U.find(u=>u.id===p.project_manager_id)?.name||'(none)',t:pty(p)})),'#8a6bb0','project(s)','1 1 300px');
     const lbT={p:0,r:0,n:0,b:0};pmA.forEach(p=>{const pl=Number(p.labour_planned)||0,rm=pl*(1-(Number(p.progress)||0)/100);lbT.p+=pl;lbT.r+=rm;if(p.stand_by)lbT.b+=rm;else lbT.n+=rm});
-    const nRC=S.A.filter(a=>a.status==='Return to be confirmed').length,nHC=canHC()?S.A.filter(a=>a.asset_type==='Hose'&&a.status==='Maintenance to be done'&&canEnt(a.entity_id)).length:0;
+    const nRC=S.A.filter(a=>a.status==='Return to be confirmed'&&dsOwn(a.entity_id)).length,nHC=canHC()?S.A.filter(a=>a.asset_type==='Hose'&&a.status==='Maintenance to be done'&&canEnt(a.entity_id)&&dsOwn(a.entity_id)).length:0;
     const kw=S.kp=S.kp||initKp();
     const wst=card('Assets by status, every Monday',`<div style="margin:2px 0 6px;text-align:left"><span id="dsf_k">${msHtml('k','Asset type',ALT.map(x=>[x,x]),S.prefs.dsk||[],false)}</span></div>${kLeg()}<div class="kc" style="justify-content:flex-start"><label>From Monday <input type="date" data-kwf="1" value="${kw.wf}"></label><label>to Monday <input type="date" data-kwt="1" value="${kw.wt}"></label></div><div id="dsch"></div>`).replace('class="dc "','class="dc" style="flex:1 1 480px;min-width:0;margin-bottom:0"');
     $('#dbx').innerHTML=`${(canHouse()||canHC())?`<p style="margin:8px 0 14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center">${canHouse()?`<span style="position:relative;display:inline-block"><button type="button" class="p" id="btc">Returns check</button>${nRC?`<span class="bdg">${nRC}</span>`:''}</span>`:''}${canHC()?`<span style="position:relative;display:inline-block"><button type="button" class="p" id="bth">Hose integrity check</button>${nHC?`<span class="bdg">${nHC}</span>`:''}</span>`:''}</p>`:''}${flx(`<div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column">${endM.replace('<div class="dalert','<div style="flex:1;margin-bottom:0" class="dalert')}</div><div style="flex:1 1 480px;min-width:0;display:flex">${qac.replace('class="dc "','class="dc" style="flex:1;margin:0"')}</div>`)}${asR}${ssR1}${ssR2}
@@ -1544,13 +1544,17 @@ async function techOpen(){
   m.innerHTML=`<div class="box thb"><h2>Returns check</h2><p class="inf">Select the Rental project whose returns you are checking (only projects with an asset in “Return to be confirmed” are listed).</p>
   <div style="max-width:720px;margin-top:18px"><input id="thq" type="search" placeholder="Project name or location / client…" autocomplete="off" style="width:100%;box-sizing:border-box;font-size:20px;padding:12px"><div id="thl" style="margin-top:6px"></div></div>
   <div class="bt"><button id="thcx">Close</button>${TH.only?'<button id="thso">Sign out</button>':''}</div></div>`;
-  const{data,error}=await sb.rpc('tech_projects');if(error)toast(msg(error));TH.P=data||[];thFilter();const q=$('#thq');if(q)q.focus()}
+  const{data,error}=await sb.rpc('tech_projects');if(error)toast(msg(error));TH.P=data||[];
+  if(S.view==='d'&&!TH.only){/* from the Maintenance dashboard: only the assets whose OWNER is in the dashboard Owner filter (same rule as the server: last finished rental of each asset) */
+    const cnt={};S.A.filter(a=>a.status==='Return to be confirmed'&&dsOwn(a.entity_id)).forEach(a=>{let b=null;(S.BA[a.id]||[]).forEach(l=>{const p=S.PJ[l.project_id];if(p&&p.project_type==='Rental'&&p.active&&!p.archived&&l.delivery_date<=TODAY&&l.end_date<TODAY&&(!b||l.end_date>b.end_date||(l.end_date===b.end_date&&l.delivery_date>b.delivery_date)))b=l});if(b)cnt[b.project_id]=(cnt[b.project_id]||0)+1});
+    TH.P=TH.P.filter(p=>cnt[p.id]).map(p=>({...p,pending:cnt[p.id]}))}
+  thFilter();const q=$('#thq');if(q)q.focus()}
 function thFilter(){const q=($('#thq')?.value||'').trim().toLowerCase(),l=$('#thl');if(!l)return;
   const r=TH.P.filter(p=>(p.pending||0)>0&&(!q||(p.project_name||'').toLowerCase().includes(q)||(p.location_name||'').toLowerCase().includes(q))).slice(0,40);
   l.innerHTML=r.length?r.map(p=>`<button class="thp" data-thp="${p.id}" style="display:block;width:100%;text-align:left;font-size:18px;padding:10px 12px;margin:3px 0"><b>${esc(p.project_name)}</b> <span style="color:#666">— ${esc(p.location_name||'')}</span>${p.pending?` <span style="float:right;background:#c6f432;color:#222;border-radius:10px;padding:0 9px;font-size:14px"><span>${p.pending}</span> <span>${p.pending>1?'returns to be confirmed':'return to be confirmed'}</span></span>`:''}</button>`).join(''):(q?'<p class="inf">No project to check matches your search.</p>':'<p class="inf">No Rental project has an asset in “Return to be confirmed”.</p>')}
 async function thOpenProject(id){
   const p=TH.P.find(x=>x.id===id);if(!p)return;const{data,error}=await sb.rpc('tech_lines',{p_project:id});if(error)return toast(msg(error));
-  TH.proj=p;TH.L=(data||[]).map(l=>({...l,_s0:thSt(l)}));thDraw()}
+  TH.proj=p;TH.L=(data||[]).filter(l=>S.view!=='d'||TH.only||dsOwn(S.AM[l.asset_id]?.entity_id)).map(l=>({...l,_s0:thSt(l)}));thDraw()}
 function thDraw(){const p=TH.proj,m=$('#modal');if(!p)return;
   const rows=TH.L.map((l,i)=>{const st=thSt(l),tt=l.transfer_to_next?'Transfer to the next project: no return to the workshop':st==='green'?'Confirmed return to the workshop (click: next status)':st==='red'?'Asset not returned (click: next status)':'To be checked: nobody has checked yet whether the asset came back (click: next status)';
     return `<tr><td style="white-space:nowrap;text-align:center"><span class="ck${st==='green'?' on':''}${st==='red'?' red':''}${l.transfer_to_next?' off':''}" data-th="${i}" title="${tt}">${HS}</span></td><td><b>${esc(l.asset_name)}</b></td><td>${esc([l.asset_type,l.model].filter(Boolean).join(' · '))}</td><td>${l.return_date?fr(l.return_date):''}</td><td>${esc(l.cur_loc||'')}</td><td>${cmHtml(l.comments,90)}</td></tr>`}).join('');
@@ -1596,6 +1600,7 @@ document.addEventListener('click',async e=>{const t0=e.target;if(t0.closest&&t0.
   if(t.closest('#thso')){TH.on=false;sb.auth.signOut()}});
 document.addEventListener('input',e=>{if(TH.on&&e.target.id==='thq')thFilter()});
 /* ---------- Hose integrity check ---------- */
+const dsOwn=e=>{const E=dsE();return !E.length||E.includes(e)};
 const canHC=()=>!!S.me&&(isAdm(S.me)||can('asset_edit')||can('asset_lifecycle')||can('asset_edit_ws'));
 const HC={on:false,L:[]};
 /* --- Hose integrity check: report window, PDF, status update --- */
@@ -1658,7 +1663,7 @@ async function hicPage(doc,bw,tpl,v,ent,D){
     for(let i=0;i<items.length;i+=2){const pair=items.slice(i,i+2),h=Math.max(...pair.map(it=>it.h))+12;if(y+h>LIM)y=newPage();doc.rect(L,y,cwid,h);doc.rect(L+cwid,y,cwid,h);pair.forEach((it,k)=>doc.img(it.j,L+k*cwid+(cwid-it.w)/2,y+6,it.w,it.h));y+=h}}
 }
 function hcOpen(){
-  HC.ed=null;HC.L=S.A.filter(a=>a.asset_type==='Hose'&&a.status==='Maintenance to be done'&&canEnt(a.entity_id)).map(a=>{let b=null;(S.BA[a.id]||[]).forEach(l=>{const p=S.PJ[l.project_id];if(p&&p.active&&l.end_date<TODAY&&(!b||l.end_date>b.end_date))b=l});return{a,l:b}}).sort((x,y)=>x.a.name.localeCompare(y.a.name,undefined,{numeric:true}));
+  HC.ed=null;HC.L=S.A.filter(a=>a.asset_type==='Hose'&&a.status==='Maintenance to be done'&&canEnt(a.entity_id)&&(S.view!=='d'||dsOwn(a.entity_id))).map(a=>{let b=null;(S.BA[a.id]||[]).forEach(l=>{const p=S.PJ[l.project_id];if(p&&p.active&&l.end_date<TODAY&&(!b||l.end_date>b.end_date))b=l});return{a,l:b}}).sort((x,y)=>x.a.name.localeCompare(y.a.name,undefined,{numeric:true}));
   HC.on=true;hcDraw()}
 function hcDraw(){const m=$('#modal');m.hidden=false;
   const nw=x=>String(x||'').trim().toUpperCase(),wl=lk('workshop'),grp={};
