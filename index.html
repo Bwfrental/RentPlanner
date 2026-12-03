@@ -524,7 +524,7 @@ document.querySelectorAll('#gb select').forEach(x=>x.innerHTML='<option value=""
 function syncGb(){const g=gk();document.querySelectorAll('#gb select').forEach((x,i)=>x.value=g[i]||'');$('#gb summary').textContent=g.length?'Group: '+g.map(x=>GCOL[x]).join(' › '):'Group by'}
 $('#gb').addEventListener('change',()=>{S.prefs.grp=[...new Set([...document.querySelectorAll('#gb select')].map(x=>x.value).filter(Boolean))];S.coll.clear();savePrefs();syncGb();render()});
 function fillMo(){const ms2=[...new Set(S.A.map(a=>a.model).filter(m=>m&&m!=='-').map(m=>trLvOnly(m)))].sort((x,y)=>x.localeCompare(y,LOC[TR.lang]||undefined,{numeric:true,sensitivity:'base'})),k=TR.lang+'|'+ms2.join('|'),d=$('#dlmo');if(d&&d.dataset.k!==k){d.dataset.k=k;d.innerHTML=ms2.map(m=>`<option value="${esc(m)}">`).join('')}}
-function fill(){fillMo();fTitleAll();ms('ft',lkAll('asset_type').map(x=>[x,x]));ms('fs',STAT.map(x=>[x,x]));ms('fme',['BW Group','External supplier'].map(x=>[x,x]));ms('fae',lkAll('area').map(x=>[x,x]));ms('fo',S.E.map(x=>[x.id,x.name]));ms('fps',['Upcoming','In progress','Closed'].map(x=>[x,x]));ms('fpc',lkAll('commercial_area').map(x=>[x,x]));ms('fpm',S.U.map(u=>[u.id,u.name]));ms('fpt',lkAll('project_type').map(x=>[x,x]));ms('pfe',S.E.map(x=>[x.id,x.name]));ms('pfo',S.E.map(x=>[x.id,x.name]));ms('pfs',['Upcoming','In progress','Closed'].map(x=>[x,x]));ms('pft',lkAll('project_type').map(x=>[x,x]));syncGb()}
+function fill(){fillMo();fTitleAll();ms('ft',lkAll('asset_type').map(x=>[x,x]));ms('fs',STAT.map(x=>[x,x]));ms('fme',['BW Group','External supplier'].map(x=>[x,x]));ms('fae',lkAll('area').map(x=>[x,x]));ms('fo',(!S.me||PRIV(S.me)?S.E:fltEnts()).map(x=>[x.id,x.name]));ms('fps',['Upcoming','In progress','Closed'].map(x=>[x,x]));ms('fpc',lkAll('commercial_area').map(x=>[x,x]));ms('fpm',S.U.map(u=>[u.id,u.name]));ms('fpt',lkAll('project_type').map(x=>[x,x]));ms('pfe',(!S.me||PRIV(S.me)?S.E:fltEnts()).map(x=>[x.id,x.name]));ms('pfo',(!S.me||PRIV(S.me)?S.E:fltEnts()).map(x=>[x.id,x.name]));ms('pfs',['Upcoming','In progress','Closed'].map(x=>[x,x]));ms('pft',lkAll('project_type').map(x=>[x,x]));syncGb()}
 Object.keys(MS).forEach(id=>$('#'+id).querySelector('.mm').onchange=e=>{{const all_=[...e.currentTarget.querySelectorAll('input:not([data-msall])')],ck_=all_.filter(i=>i.checked);S.f[MS[id][0]]=ck_.length===all_.length?[]:ck_.map(i=>i.value)};savePrefs();fill();S.view==='p'?renderPj():render()});
 document.addEventListener('click',e=>document.querySelectorAll('details.ms[open]').forEach(d=>{if(!d.contains(e.target))d.open=false}));
 [['#fq','q'],['#fp','p'],['#fl','l'],['#fm','m'],['#fmo','mo'],['#fg','g']].forEach(([id,k])=>$(id).oninput=e=>{S.f[k]=e.target.value.toLowerCase().trim();savePrefs();render()});
@@ -1137,7 +1137,7 @@ async function exportAll(){
 
 /* ---------- Dashboard ---------- */
 const DSC={Available:'#e3eadf','Maintenance to be done':'#f2a7c8','Return to be confirmed':'#39ff14','To be repaired':'#8b5a2b','To be scrapped':'#7a1f2b','Maybe lost':'#5a55cc','In transfer':'#2e9e4f',Maintenance:'#d4652f',Rented:'#3b83bd','In production':'#4d5559'},PTC={Rental:'#3b83bd',Maintenance:'#d4652f','In production':'#4d5559'},DEAD=['Sold','Scrapped','In production','Lost'];
-const dsKey=k=>(k==='e'?'dse':'dst')+'_'+dsSub(),dsE=()=>{if(PRIV(S.me))return S.prefs[dsKey('e')]??S.prefs.dse??[];const a=areaIds(),me=S.me.entity_id||'-';if(a.length<2)return[me];const r=S.prefs[dsKey('e')];if(!Array.isArray(r))return[me];const v=r.filter(x=>a.includes(x));return v.length?v:a},dsT=()=>dsSub()==='m'?[]:(S.prefs[dsKey('t')]??S.prefs.dst??[]),dif=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/DAY);
+const dsKey=k=>(k==='e'?'dse':'dst')+'_'+dsSub(),dsE=()=>{if(PRIV(S.me))return S.prefs[dsKey('e')]??S.prefs.dse??[];const a=fltIds(),me=S.me.entity_id||'-';if(a.length<2)return[me];const r=S.prefs[dsKey('e')];if(!Array.isArray(r))return[me];const v=r.filter(x=>a.includes(x));return v.length?v:a},dsT=()=>dsSub()==='m'?[]:(S.prefs[dsKey('t')]??S.prefs.dst??[]),dif=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/DAY);
 /* multi-select filters: unchecking everything (click on "All") is only a visual step to pick a few items; the filter itself is applied once at least one item is ticked */
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('.mm input:not([data-msall]),.msl input[data-msv]'))return;const box=t.closest('.mm,.msl');if(box&&![...box.querySelectorAll('input:not([data-msall])')].some(i=>i.checked)){e.stopImmediatePropagation();e.stopPropagation()}},true);
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('input[data-msall]'))return;e.stopImmediatePropagation();
@@ -1160,7 +1160,7 @@ function dsMark(){document.querySelectorAll('#dsbr [data-ds]').forEach(b=>{b.hid
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#dsbr [data-ds]');if(!b)return;S.prefs.dsub=b.dataset.ds;savePrefs();renderDash()});
 function renderDash(){dsMark();
   if(!DSH.some(x=>dashAllowed(x[0]))){$('#dbp').innerHTML='<p class="inf">No dashboard is available for your entity.</p>';$('#dbx').innerHTML='';return}
-  const lock=!PRIV(S.me)&&areaIds().length<2,eo=(PRIV(S.me)?S.E.filter(x=>x.active):areaEnts()).map(x=>[x.id,x.name]).sort((a,b)=>a[1].localeCompare(b[1]));
+  const lock=!PRIV(S.me)&&fltIds().length<2,eo=(PRIV(S.me)?S.E.filter(x=>x.active):fltEnts()).map(x=>[x.id,x.name]).sort((a,b)=>a[1].localeCompare(b[1]));
   $('#dbp').innerHTML=`<div style="margin-bottom:8px"><button type="button" id="dsrf">↻ Refresh data</button>${dsSub()==='b'?kLeg():''}</div><fieldset class="ob"${dsSub()==='b'?' hidden':''}><legend>Main filters</legend><div class="dsf"><span id="dsm1">${msHtml('e','Entity',eo,lock?[S.me.entity_id||'-']:dsE(),lock)}</span>${dsSub()==='m'?'':`<span id="dsm2">${msHtml('t','Asset type',lkAll('asset_type').map(x=>[x,x]),dsT(),false)}</span>`}</div></fieldset><div id="dbx"></div>`;
   renderDashBody();
 }
@@ -1378,7 +1378,7 @@ function renderDashBody0(){
 }
 $('#dbp').addEventListener('change',e=>{const t=e.target;if(t.dataset.msv===undefined||t.disabled)return;const k=t.dataset.msv;if(k==='kt'||k==='ko')return;const v=[...document.querySelectorAll(`#dbp [data-msv="${k}"]:checked`)].map(x=>x.value);
   if(DSF[k]){S.prefs[DSF[k]]=v;savePrefs();renderDashBody();const d0=document.querySelector('#dsf_'+k+' details');if(d0)d0.open=true;return}
-  S.prefs[dsKey(k)]=v;savePrefs();const o=k==='e'?(PRIV(S.me)?S.E:areaEnts()).map(x=>[x.id,x.name]):lkAll('asset_type').map(x=>[x,x]);
+  S.prefs[dsKey(k)]=v;savePrefs();const o=k==='e'?(PRIV(S.me)?S.E:fltEnts()).map(x=>[x.id,x.name]):lkAll('asset_type').map(x=>[x,x]);
   const w=$(k==='e'?'#dsm1':'#dsm2'),open=w.firstElementChild.open;w.innerHTML=msHtml(k,k==='e'?'Entity':'Asset type',o,v,false);w.firstElementChild.open=open;renderDashBody()});
 $('#dbp').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.kwf===undefined&&d.kwt===undefined)return;const k=S.kp=S.kp||initKp();if(!t.value)return;const m=mon(t.value);if(m!==t.value)toast('Adjusted to the Monday of that week.');t.value=m;d.kwf!==undefined?k.wf=m:k.wt=m;savePrefs();dsWeekly()});
 async function wocLoad(){if(S.wocT&&Date.now()-S.wocT<60000)return;S.wocT=Date.now();try{const d0=new Date(Date.now()-7*864e5).toISOString();const{data,error}=await sb.from('project_history').select('project_id,changed_at').eq('field','sub_status').eq('new_value','WO closed').gte('changed_at',d0);if(error)return;const m={};(data||[]).forEach(r=>{if(!m[r.project_id]||r.changed_at>m[r.project_id])m[r.project_id]=r.changed_at});
@@ -1756,7 +1756,7 @@ function initKp(){
   const y=+TODAY.slice(0,4),md=TODAY.slice(4),wt=mon(TODAY);
   return{per:[{on:true,from:y+'-01-01',to:TODAY},{on:false,from:(y-1)+'-01-01',to:(y-1)+md},{on:false,from:(y-2)+'-01-01',to:(y-2)+md}],grp:'all',type:'',owner:'',x:30,wt,wf:new Date(Date.parse(wt)-25*7*DAY).toISOString().slice(0,10)};
 }
-const kpiOwner=()=>{const o=S.kp.owner,raw=Array.isArray(o)?o:o?[o]:[];if(PRIV(S.me))return raw;const a=areaIds(),me=S.me.entity_id||'-';if(a.length<2||!Array.isArray(o))return[me];const v=raw.filter(x=>a.includes(x));return v.length?v:a},kpiTypes=()=>{const t=S.kp.type;return Array.isArray(t)?t:t?[t]:[]},kpiAssets=()=>S.A.filter(a=>a.status!=='In production'&&(!kpiTypes().length||kpiTypes().includes(a.asset_type))&&S.E.find(x=>x.id===a.entity_id)?.main_entity==='BW Group'&&(S.view!=='d'||dsSub()!=='f'||!dsE().length||dsE().includes(a.entity_id))&&kSteamOk(a));
+const kpiOwner=()=>{const o=S.kp.owner,raw=Array.isArray(o)?o:o?[o]:[];if(PRIV(S.me))return raw;const a=fltIds(),me=S.me.entity_id||'-';if(a.length<2||!Array.isArray(o))return[me];const v=raw.filter(x=>a.includes(x));return v.length?v:a},kpiTypes=()=>{const t=S.kp.type;return Array.isArray(t)?t:t?[t]:[]},kpiAssets=()=>S.A.filter(a=>a.status!=='In production'&&(!kpiTypes().length||kpiTypes().includes(a.asset_type))&&S.E.find(x=>x.id===a.entity_id)?.main_entity==='BW Group'&&(S.view!=='d'||dsSub()!=='f'||!dsE().length||dsE().includes(a.entity_id))&&kSteamOk(a));
 // life window of an asset: from its manufacture date to its destruction / sale / loss date; assets In production are excluded
 /* current workshop status after the last project: Maybe lost -> Rented group; Return to be confirmed / Maintenance to be done / To be repaired -> Maintenance group */
 const KPI_G={'Maybe lost':'r','Return to be confirmed':'m','Maintenance to be done':'m','To be repaired':'m','To be scrapped':'m'};
@@ -1806,7 +1806,7 @@ document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset,k=S.kp;if(!k)return;
   if(d.kbf!==undefined){S.prefs[d.kbf]=t.value;savePrefs();calcKpi();return}
   if(d.msv==='kt'){k.type=[...document.querySelectorAll('#kpx [data-msv="kt"]:checked')].map(x=>x.value);savePrefs();buildKpi();const w=$('#kms');if(w&&w.firstElementChild)w.firstElementChild.open=true;return}
-  if(d.msv==='ko'){k.owner=[...document.querySelectorAll('#kpx [data-msv="ko"]:checked')].map(x=>x.value);const w=$('#kmo'),op=w.firstElementChild.open;w.innerHTML=msHtml('ko','Owner',(PRIV(S.me)?S.E:areaEnts()).map(x=>[x.id,x.name]),kpiOwner(),!PRIV(S.me)&&areaIds().length<2);w.firstElementChild.open=op;savePrefs();calcKpi();return}
+  if(d.msv==='ko'){k.owner=[...document.querySelectorAll('#kpx [data-msv="ko"]:checked')].map(x=>x.value);const w=$('#kmo'),op=w.firstElementChild.open;w.innerHTML=msHtml('ko','Owner',(PRIV(S.me)?S.E:fltEnts()).map(x=>[x.id,x.name]),kpiOwner(),!PRIV(S.me)&&fltIds().length<2);w.firstElementChild.open=op;savePrefs();calcKpi();return}
   if(d.kon!==undefined)k.per[d.kon].on=t.checked;
   else if(d.kf!==undefined)k.per[d.kf].from=t.value;else if(d.kt!==undefined)k.per[d.kt].to=t.value;
   else if(d.kg!==undefined)k.grp=t.value;else if(d.kty!==undefined)k.type=t.value;
@@ -1880,7 +1880,7 @@ const WKO={c:['type','asset','owner','model','cur','loc','area','pm','del','end'
 const WDEF={c:['end',1],e:['end',1],d:['del',1],m:['end',1]};
 const wsDef=(sec,k)=>(k==='up'&&sec!=='d')||(k==='cur'&&sec==='d')?330:WKM[k][2],WMIN={del:132,end:172},wsW=(sec,k)=>Math.max((S.prefs.wsw2?.[sec]||{})[k]||wsDef(sec,k),WMIN[k]||0);
 function renderWs(){
-  const fes=(()=>{const o=S.prefs.wse,raw=Array.isArray(o)?o:o?[o]:[];if(PRIV(S.me))return raw;const a=areaIds(),me=S.me.entity_id||'-';if(a.length<2||!Array.isArray(o))return[me];const v=raw.filter(x=>a.includes(x));return v.length?v:a})(),act=l=>{const p=S.PJ[l.project_id];return!!p&&p.active&&(!fes.length||fes.some(e=>(p.approved_entities||[]).includes(e)))},ipj=l=>S.PJ[l.project_id]?.status==='In progress',pmn=p=>S.U.find(u=>u.id===p.project_manager_id)?.name||'',ret=[],mnt=[],dep=[],lim=addD(TODAY,S.prefs.wsdays||30),wss=S.prefs.wss||{};
+  const fes=(()=>{const o=S.prefs.wse,raw=Array.isArray(o)?o:o?[o]:[];if(PRIV(S.me))return raw;const a=fltIds(),me=S.me.entity_id||'-';if(a.length<2||!Array.isArray(o))return[me];const v=raw.filter(x=>a.includes(x));return v.length?v:a})(),act=l=>{const p=S.PJ[l.project_id];return!!p&&p.active&&(!fes.length||fes.some(e=>(p.approved_entities||[]).includes(e)))},ipj=l=>S.PJ[l.project_id]?.status==='In progress',pmn=p=>S.U.find(u=>u.id===p.project_manager_id)?.name||'',ret=[],mnt=[],dep=[],lim=addD(TODAY,S.prefs.wsdays||30),wss=S.prefs.wss||{};
   S.A.forEach(a=>{
     if((S.prefs.wst||[]).length&&!S.prefs.wst.includes(a.asset_type))return;
     const ls=(S.BA[a.id]||[]).filter(act),up=ls.filter(l=>l.delivery_date>TODAY).sort((x,y)=>x.delivery_date<y.delivery_date?-1:1);
@@ -1911,7 +1911,7 @@ function renderWs(){
       <tr>${CW.map((k,i)=>`<th class="c ${fz(i)}" data-ws="${sec}|${k[0]}"${fzs(i)}>${esc(k[1])}${sk===k[0]?(sd>0?' ▲':' ▼'):''}<i class="wz" data-wz="${sec}|${k[0]}"></i></th>`).join('')}</tr>
       ${rows.map(r=>`<tr>${cells(r)}</tr>`).join('')||`<tr><td colspan="${CW.length}">No asset.</td></tr>`}</table></div>`};
   $('#wsp').style.cssText=WKS.flatMap(sc=>WKO[sc].map(k=>`--wsw-${sc}-${k}:${wsW(sc,k)}px`)).join(';');
-  $('#wsp').innerHTML=`<fieldset class="ob"><legend>Main filters</legend><div class="kc"><span id="wme">${msHtml('we','Approved entity',(PRIV(S.me)?S.E:areaEnts()).map(x=>[x.id,x.name]),fes,!PRIV(S.me)&&areaIds().length<2)}</span> <span id="wsm">${msHtml('w','Asset type',lkAll('asset_type').map(x=>[x,x]),S.prefs.wst||[],false)}</span></div></fieldset>`+tbl('Confirmed returns',ret.filter(r=>r.l.end_confirmed),'c')+tbl(`Expected returns · next <input type="number" id="wsdays" min="1" max="365" step="1" value="${S.prefs.wsdays||30}" style="width:70px"> days`,ret.filter(r=>!r.l.end_confirmed&&r.l.end_date<=lim),'e')+tbl('Upcoming departures',dep,'d')+tbl('Maintenance in progress',mnt,'m');
+  $('#wsp').innerHTML=`<fieldset class="ob"><legend>Main filters</legend><div class="kc"><span id="wme">${msHtml('we','Approved entity',(PRIV(S.me)?S.E:fltEnts()).map(x=>[x.id,x.name]),fes,!PRIV(S.me)&&fltIds().length<2)}</span> <span id="wsm">${msHtml('w','Asset type',lkAll('asset_type').map(x=>[x,x]),S.prefs.wst||[],false)}</span></div></fieldset>`+tbl('Confirmed returns',ret.filter(r=>r.l.end_confirmed),'c')+tbl(`Expected returns · next <input type="number" id="wsdays" min="1" max="365" step="1" value="${S.prefs.wsdays||30}" style="width:70px"> days`,ret.filter(r=>!r.l.end_confirmed&&r.l.end_date<=lim),'e')+tbl('Upcoming departures',dep,'d')+tbl('Maintenance in progress',mnt,'m');
 }
 $('#wsp').addEventListener('pointerdown',e=>{
   const hd=e.target.closest('.wz');if(!hd)return;e.preventDefault();
@@ -2346,6 +2346,8 @@ const isAdm=u=>!!u&&u.profile===ADM,isSV=u=>!!u&&u.profile==='Super viewer',PRIV
 const can=k=>!!S.me&&(isAdm(S.me)||(isSV(S.me)?(k.startsWith('page_')||k==='export_excel'):!!S.perm?.[S.me.profile]?.[k]));
 /* Area: my entity + the entities of the same Area (read-only access to their assets and projects) */
 const areaIds=()=>{const me=S.me&&S.me.entity_id;if(!me)return[];const a=(S.E.find(e=>e.id===me)||{}).area;return a?S.E.filter(e=>e.area===a).map(e=>e.id):[me]},inArea=id=>!!id&&areaIds().includes(id),areaEnts=()=>S.E.filter(x=>inArea(x.id)&&(x.active||x.id===S.me.entity_id));
+/* Owner / Entity filters: Entity admin = every entity of the Area; other profiles (except RentPlanner admin and Super viewer, see PRIV) = own entity only */
+const fltIds=()=>S.me&&S.me.profile==='Entity admin'?areaIds():(S.me&&S.me.entity_id?[S.me.entity_id]:[]),fltEnts=()=>{const ids=fltIds();return S.E.filter(x=>ids.includes(x.id)&&(x.active||x.id===(S.me&&S.me.entity_id)))};
 const seesP=p=>PRIV(S.me)||(!!S.me.entity_id&&((p.approved_entities||[]).some(inArea)||inArea(pjEnt(p))));
 const PTK={Rental:'rental',Maintenance:'maintenance','In production':'production'},ptOK=t=>isAdm(S.me)||can('ptype_'+(PTK[t]||'x'));
 const canEnt=e=>isAdm(S.me)||(!!e&&e===S.me.entity_id),pjEnt=p=>S.U.find(u=>u.id===p.project_manager_id)?.entity_id,SINGLE=['Maintenance','In production'],ONE=['Maintenance'],wrT=t=>t==='Rental'||t==='In production',rlT=t=>t==='Rental'||t==='In production'||t==='Maintenance';
