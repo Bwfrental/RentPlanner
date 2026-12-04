@@ -860,7 +860,7 @@ ${pvBlock(v,dz)}
 <fieldset class="ab"><legend>Manufacture / purchase</legend><div class="g ag"><label>Manufacture date<input data-a="manufacture_date" type="date" value="${esc(v.manufacture_date)}"${dz('manufacture_date')}${a&&S.L.some(l=>l.asset_id===a.id&&S.PJ[l.project_id]?.project_type==='In production')?' disabled title="Fixed by its In production project (end date)"':''}></label>${f('manufacturer','Manufacturer / brand')}${f('supplier','Supplier')}${f('purchase_order','Purchase order')}${f('purchase_price','Purchase price (€)','number')}${f('identification_number','Identification number')}${f('serial_number','Serial number')}</div></fieldset>
 <div class="g ag" style="margin-top:8px"><label style="grid-column:1/-1">Comments<textarea data-a="comments" rows="2"${dz('comments')}>${esc(v.comments)}</textarea></label></div>
   ${dsSection(a,!!a&&cA)}
-<div style="margin-top:8px">${a&&can('asset_create')?'<button id="aclone">Clone this asset sheet</button>':''}${a&&can('asset_delete')&&canEnt(a.entity_id)?'<button class="d" id="adel" style="margin-left:14px">Delete asset</button>':''}</div><div id="delmsg"></div>
+<div style="margin-top:8px">${a&&can('asset_create')&&!asConf(a)?'<button id="aclone">Clone this asset sheet</button>':''}${a&&can('asset_delete')&&canEnt(a.entity_id)?'<button class="d" id="adel" style="margin-left:14px">Delete asset</button>':''}</div><div id="delmsg"></div>
   ${al?`<div style="max-height:150px;overflow:auto"><table><tr><th>Project</th><th>Location / client (or workshop)</th><th>Type</th><th>Period</th><th>Project block</th><th>Project status</th></tr>${al}</table></div>`:''}
   <p style="font-size:12px;color:var(--grey)">${ro?'Read-only: you do not have permission to edit assets.':(cC||cD)&&!cA&&!cB?(cC&&cD?'You can only edit the “Connection points” tab and the “Workshop status”.':cD?'You can only edit the “Workshop status”.':'You can only edit the “Connection points” tab.'):'Scrapped / Sold / Lost: the date must be on or after the end of the asset’s last open project.'}</p>
   <div class="updrow" style="text-align:right;margin-top:6px">${a&&!asConf(a)?`<button type="button" class="lk" data-hist="${a.id}" title="Show the modification history">Updated: ${esc(fr(v.updated_on))}</button>`:`Updated: ${esc(fr(v.updated_on))}`}</div>
@@ -911,6 +911,7 @@ function afApply(){
   const q3=document.getElementById('rq3');if(q3)q3.textContent=(sd||afReq(v.asset_type,'location_name'))?' *':'';
 }
 function cloneAsset(){
+  if(asConf(S.as&&S.as.a))return;
   const src=S.as?.a;if(!src||!can('asset_create'))return;
   openAsset(null);const v=S.as.v;
   Object.keys(AD).forEach(k=>{if(!['name','lifecycle','destruction_date','sale_date','loss_date','updated_on','damage_observed','damage_comments','manual_status','created_by_entity_id'].includes(k))v[k]=src[k]??AD[k]});
