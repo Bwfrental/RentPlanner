@@ -1155,6 +1155,10 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matche
 document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('input[data-msall]'))return;e.stopImmediatePropagation();
   const box=t.closest('.mm,.msl'),its=[...box.querySelectorAll('input:not([data-msall])')].filter(i=>!i.disabled);its.forEach(i=>i.checked=t.checked);
   if(its.length)its[0].dispatchEvent(new Event('change',{bubbles:true}))},true);
+/* multi-select filters of the dashboards (and other msHtml filters): the selection is applied once, when the drop-down is closed, not at every tick (keeps the screen fast) */
+const MSP=new Map();
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('.msl input[data-msv]'))return;if(t._msFlush){t._msFlush=false;return}const d=t.closest('details.ms');if(!d)return;MSP.set(d,t);e.stopImmediatePropagation();e.stopPropagation()},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.matches||!d.matches('details.ms')||d.open||!MSP.has(d))return;const t=MSP.get(d);MSP.delete(d);if(!d.isConnected||!t.isConnected)return;t._msFlush=true;t.dispatchEvent(new Event('change',{bubbles:true}))},true);
 function msHtml(k,title,opts,sel,locked){
   const n=sel.length,aS=!locked&&(n===0||(opts.length>0&&opts.every(o=>sel.includes(o[0]))));return `<details class="ms" data-ms="${k}"><summary>${title}: <b>${aS?'All':n?(n===1?esc(opts.find(o=>o[0]===sel[0])?.[1]||''):n+' selected'):'All'}</b></summary><div class="msl"><label class="msall"><input type="checkbox" data-msall="${k}"${aS&&opts.length>0?' checked':''}${locked?' disabled':''}> All</label>${opts.map(o=>`<label><input type="checkbox" data-msv="${k}" value="${esc(o[0])}"${aS||sel.includes(o[0])?' checked':''}${locked?' disabled':''}> ${esc(o[1])}</label>`).join('')}</div></details>`;
 }
@@ -1394,8 +1398,8 @@ function renderDashBody0(){
   buildKpi();
 }
 $('#dbp').addEventListener('change',e=>{const t=e.target;if(t.dataset.msv===undefined||t.disabled)return;const k=t.dataset.msv;if(k==='kt'||k==='ko'||k==='Mkt')return;const v=[...document.querySelectorAll(`#dbp [data-msv="${k}"]:checked`)].map(x=>x.value);
-  if(/^M[tcdkwpq]$/.test(k)){const base=k==='Mt'?dsKey('t'):DSF[k[1]],al=typesOfMain(v),cur=S.prefs[base]??(k==='Mt'?S.prefs.dst:undefined)??[];S.prefs[base+'_m']=v;S.prefs[base]=cur.filter(x=>al.includes(x));savePrefs();if(k==='Mt')renderDash();else renderDashBody();const d0=document.querySelector(`#dbp [data-ms="${k}"]`);if(d0)d0.open=true;return}
-  if(DSF[k]){S.prefs[DSF[k]]=v;savePrefs();renderDashBody();const d0=document.querySelector('#dsf_'+k+' details');if(d0)d0.open=true;return}
+  if(/^M[tcdkwpq]$/.test(k)){const base=k==='Mt'?dsKey('t'):DSF[k[1]],al=typesOfMain(v),cur=S.prefs[base]??(k==='Mt'?S.prefs.dst:undefined)??[];S.prefs[base+'_m']=v;S.prefs[base]=cur.filter(x=>al.includes(x));savePrefs();if(k==='Mt')renderDash();else renderDashBody();return}
+  if(DSF[k]){S.prefs[DSF[k]]=v;savePrefs();renderDashBody();return}
   S.prefs[dsKey(k)]=v;savePrefs();const o=k==='e'?(PRIV(S.me)?S.E:fltEnts()).map(x=>[x.id,x.name]):typesOfMain(S.prefs[dsKey('t')+'_m']).map(x=>[x,x]);
   const w=$(k==='e'?'#dsm1':'#dsm2'),open=w.firstElementChild.open;w.innerHTML=msHtml(k,k==='e'?'Entity':'Asset type',o,v,false);w.firstElementChild.open=open;renderDashBody()});
 $('#dbp').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.kwf===undefined&&d.kwt===undefined)return;const k=S.kp=S.kp||initKp();if(!t.value)return;const m=mon(t.value);if(m!==t.value)toast('Adjusted to the Monday of that week.');t.value=m;d.kwf!==undefined?k.wf=m:k.wt=m;savePrefs();dsWeekly()});
@@ -1837,8 +1841,8 @@ document.addEventListener('change',e=>{
   if(!e.target.closest||!e.target.closest('#kpx'))return;
   const t=e.target,d=t.dataset,k=S.kp;if(!k)return;
   if(d.kbf!==undefined){S.prefs[d.kbf]=t.value;savePrefs();calcKpi();return}
-  if(d.msv==='Mkt'){k.mtype=[...document.querySelectorAll('#kpx [data-msv="Mkt"]:checked')].map(x=>x.value);const al=typesOfMain(k.mtype);k.type=kpiTypes().filter(x=>al.includes(x));savePrefs();buildKpi();const w=$('#kmm');if(w&&w.firstElementChild)w.firstElementChild.open=true;return}
-  if(d.msv==='kt'){k.type=[...document.querySelectorAll('#kpx [data-msv="kt"]:checked')].map(x=>x.value);savePrefs();buildKpi();const w=$('#kms');if(w&&w.firstElementChild)w.firstElementChild.open=true;return}
+  if(d.msv==='Mkt'){k.mtype=[...document.querySelectorAll('#kpx [data-msv="Mkt"]:checked')].map(x=>x.value);const al=typesOfMain(k.mtype);k.type=kpiTypes().filter(x=>al.includes(x));savePrefs();buildKpi();return}
+  if(d.msv==='kt'){k.type=[...document.querySelectorAll('#kpx [data-msv="kt"]:checked')].map(x=>x.value);savePrefs();buildKpi();return}
   if(d.msv==='ko'){k.owner=[...document.querySelectorAll('#kpx [data-msv="ko"]:checked')].map(x=>x.value);const w=$('#kmo'),op=w.firstElementChild.open;w.innerHTML=msHtml('ko','Owner',(PRIV(S.me)?S.E:fltEnts()).map(x=>[x.id,x.name]),kpiOwner(),!PRIV(S.me)&&fltIds().length<2);w.firstElementChild.open=op;savePrefs();calcKpi();return}
   if(d.kon!==undefined)k.per[d.kon].on=t.checked;
   else if(d.kf!==undefined)k.per[d.kf].from=t.value;else if(d.kt!==undefined)k.per[d.kt].to=t.value;
