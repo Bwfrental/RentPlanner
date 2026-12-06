@@ -2997,7 +2997,7 @@ $('#modal').oninput=$('#modal').onchange=e=>{const t=e.target,{v,lines}=S.ed||{}
   if(t.id==='trq')trFilter(t.value);
   else if(t.dataset.trl!==undefined){if(e.type==='change')trEdit(t)}
   else if(t.dataset.wr!==undefined){const r=S.wr[t.dataset.wr],f=t.dataset.f;r[f]=t.value;if((f==='returned_to'&&!t.value||f==='end_date'&&t.value>TODAY)&&r.workshop_return){r.workshop_return=false;if(e.type==='change')drawWr()}}
-  else if(t.dataset.lr!==undefined||t.dataset.la!==undefined||t.dataset.lpr!==undefined||t.dataset.lme!==undefined||t.dataset.lar!==undefined||t.dataset.ls!==undefined||t.dataset.lsort!==undefined||t.dataset.cfg!==undefined||t.dataset.ev!==undefined||t.dataset.eve!==undefined||t.dataset.lt!==undefined||t.dataset.lgn!==undefined||t.dataset.lef!==undefined||t.dataset.lac!==undefined){if(e.type==='change')listEdit(t)}
+  else if(t.dataset.lr!==undefined||t.dataset.la!==undefined||t.dataset.lpr!==undefined||t.dataset.lmt!==undefined||t.dataset.lme!==undefined||t.dataset.lar!==undefined||t.dataset.ls!==undefined||t.dataset.lsort!==undefined||t.dataset.cfg!==undefined||t.dataset.ev!==undefined||t.dataset.eve!==undefined||t.dataset.lt!==undefined||t.dataset.lgn!==undefined||t.dataset.lef!==undefined||t.dataset.lac!==undefined){if(e.type==='change')listEdit(t)}
   else if(t.dataset.u||t.dataset.perm){if(e.type==='change')t.dataset.u?userEdit(t):permEdit(t)}
   else if(t.dataset.vf!==undefined){pvVisEdit(t,e.type)}
   else if(t.dataset.c!==undefined){(S.as.v.connections??={})[t.dataset.c]=t.value}
