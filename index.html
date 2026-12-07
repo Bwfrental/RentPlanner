@@ -964,7 +964,8 @@ document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.a;if(k&&['model','steam_flowrate','net_power','asset_type'].includes(k))setTimeout(prcDraw,60)});
 
 /* ---------- Dashboard > Maintenance > Specific export > Hose data export (PDF) ---------- */
-const hxAssets=()=>{const E=new Set(dsE());return S.A.filter(a=>a.asset_type==='Hose'&&!['Scrapped','Sold','Lost'].includes(a.lifecycle)&&(!E.size||E.has(a.entity_id))&&assetSees(a))};
+const HXST=['Available','Return to be confirmed','Maintenance to be done'];
+const hxAssets=()=>{const E=new Set(dsE());return S.A.filter(a=>a.asset_type==='Hose'&&HXST.includes(a.status)&&(!E.size||E.has(a.entity_id))&&assetSees(a))};
 const hxKey=m=>{const s=String(m||''),f=prcFluidOf(s)||s,dn=/DN\s*(\d+)/i.exec(s),pn=/PN\s*(\d+)/i.exec(s);return[f.toLowerCase(),dn?+dn[1]:0,pn?+pn[1]:0,s]};
 const hxCmp=(a,b)=>{const x=hxKey(a),y=hxKey(b);return x[0].localeCompare(y[0])||x[1]-y[1]||x[2]-y[2]||x[3].localeCompare(y[3])};
 function hxOpen(){
@@ -982,27 +983,23 @@ function hxOpen(){
     const b=$('#hxok');b.disabled=true;try{hxPdf(sel);closeModal()}catch(er){toast('The PDF could not be generated: '+(er.message||er));b.disabled=false}}}
 function hxPdf(models){
   const lastRet={};S.L.forEach(l=>{if(l.return_date&&l.return_date<=TODAY&&(!lastRet[l.asset_id]||l.return_date>lastRet[l.asset_id]))lastRet[l.asset_id]=l.return_date});
-  const A=hxAssets().filter(a=>models.includes(a.model)),doc=rpDoc(),L=40,R=555,CW=R-L,LIM=800,SZ=8,RH=15,ws=[46,86,52,56,40,96,52,56,31];ws[5]=CW-ws.reduce((s,x,i)=>i===5?s:s+x,0);
+  const A=hxAssets().filter(a=>models.includes(a.model)),doc=rpDoc(true),PWL=841.89,PHL=595.28,L=28,R=PWL-27,CW=R-L,LIM=PHL-42,SZ=7.5,RH=21,HH=27,SH=22.5,
+    ws=[111.5,118.5,84,87,57,130,70,82.5,46.5],c=(r,g,b)=>[r/255,g/255,b/255].map(x=>x.toFixed(3)),GR=c(196,196,196),SL=c(74,84,92),SA=c(245,217,200),SB=c(139,58,16),WH=c(255,255,255),FG=c(136,136,136);
+  ws[8]=CW-ws.slice(0,8).reduce((a,b)=>a+b,0);
   const hd=['Asset name','Model','Design pressure (barsg)','Design temperature (°C)','Length','Location / client (or workshop)','Status','Last return date','Present'].map(h=>trStr(h));
   let y=0,pn=0,cur=null;
-  const cut=(s,w,b)=>{s=String(s??'');if(rpTw(s,SZ,b)<=w-6)return s;while(s.length>1&&rpTw(s+'…',SZ,b)>w-6)s=s.slice(0,-1);return s+'…'};
-  const hrh=Math.max(...hd.map((h,i)=>rpWrap(h,ws[i]-6,SZ,1).length))*10+8;
-  const head=()=>{let x=L;hd.forEach((h,i)=>{doc.rect(x,y,ws[i],hrh);rpWrap(h,ws[i]-6,SZ,1).forEach((s,j)=>doc.txt(x+3,y+10+j*10,s,SZ,1,'l'));x+=ws[i]});y+=hrh};
-  const secHead=(m,n)=>{doc.rect(L,y,CW,RH+2);doc.txt(L+4,y+12,m+' ('+n+')',SZ+1.5,1,'l');y+=RH+2};
-  const page=()=>{doc.add();pn++;doc.txt(R,830,String(pn),9,0,'r');y=40;if(pn===1){doc.txt(L,y+12,trStr('Hoses data dated')+' '+fr(TODAY),14,1,'l');y+=28}head();if(cur)secHead(cur[0],cur[1])};
+  const cut=(t,w,b)=>{t=String(t??'');if(rpTw(t,SZ,b)<=w-8)return t;while(t.length>1&&rpTw(t+'…',SZ,b)>w-8)t=t.slice(0,-1);return t+'…'};
+  const head=()=>{doc.fill(L,y,CW,HH,SL);let x=L;hd.forEach((h,i)=>{const ls=rpWrap(h,ws[i]-8,SZ,1),t0=y+(HH-ls.length*9)/2+7;ls.forEach((t,j)=>doc.txt(x+4,t0+j*9,t,SZ,1,'l',WH));x+=ws[i]});y+=HH};
+  const secHead=(m,n)=>{doc.fill(L,y,CW,SH,SA);doc.txt(L+9,y+SH/2+3.6,m+'  ('+n+')',10,1,'l',SB);y+=SH};
+  const page=()=>{doc.add();pn++;y=28;if(pn===1){doc.txt(L,y+14,trStr('Hoses data dated')+' '+fr(TODAY),16,1,'l');y+=36}head();if(cur)secHead(cur[0],cur[1])};
   const need=h=>{if(y+h>LIM)page()};
-  cur=null;page();
-  models.slice().sort(hxCmp).forEach(m=>{const L1=A.filter(a=>a.model===m);if(!L1.length)return;
-    cur=null;need(RH*3+hrh);cur=[m,L1.length];secHead(m,L1.length);
-    const by={};L1.forEach(a=>(by[locOf(a)||''] ??=[]).push(a));
-    Object.keys(by).sort((a,b)=>(a===''?1:0)-(b===''?1:0)||a.localeCompare(b,undefined,{sensitivity:'base'})).forEach(loc=>{
-      const G=by[loc].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
-      need(RH*2);doc.txt(L+14,y+11,(loc||trStr('(none)'))+' ('+G.length+')',SZ+0.5,1,'l');doc.line(L+10,y+RH,R,y+RH,0.4);y+=RH;
-      G.forEach(a=>{need(RH);
-        const c=[a.name,a.model,a.design_pressure==null?'':String(a.design_pressure),a.design_temperature==null?'':String(a.design_temperature),a.length==null?'':String(a.length),locOf(a)||'',trStr(a.status||''),lastRet[a.id]?fr(lastRet[a.id]):trStr('No data'),''];
-        let x=L;c.forEach((t,i)=>{doc.rect(x,y,ws[i],RH);if(i===8)doc.rect(x+ws[i]/2-4,y+3.5,8,8,0.6);else doc.txt(x+3,y+10.5,cut(t,ws[i]),SZ,0,'l');x+=ws[i]});y+=RH})});
-    y+=4});
-  cur=null;
+  page();
+  models.slice().sort(hxCmp).forEach(m=>{const G=A.filter(a=>a.model===m).sort((a,b)=>(HXST.indexOf(a.status)-HXST.indexOf(b.status))||(locOf(a)||'').localeCompare(locOf(b)||'',undefined,{sensitivity:'base'})||a.name.localeCompare(b.name,undefined,{numeric:true}));if(!G.length)return;
+    cur=null;need(SH+RH);cur=[m,G.length];secHead(m,G.length);
+    G.forEach(a=>{need(RH);
+      const t=[a.name,a.model,a.design_pressure==null?'':String(a.design_pressure),a.design_temperature==null?'':String(a.design_temperature),a.length==null?'':String(a.length),locOf(a)||'',trStr(a.status||''),lastRet[a.id]?fr(lastRet[a.id]):trStr('No data'),''];
+      let x=L;t.forEach((v,i)=>{doc.rect(x,y,ws[i],RH,0.5,GR);if(i===8){const q=11;doc.rect(x+(ws[i]-q)/2,y+(RH-q)/2,q,q,0.8)}else doc.txt(x+4,y+RH/2+2.7,cut(v,ws[i],i===0),SZ,i===0?1:0,'l');x+=ws[i]});y+=RH})});
+  cur=null;const n=doc.count();for(let i=0;i<n;i++){doc.at(i);doc.txt(R,PHL-26,(i+1)+' / '+n,7.5,0,'r',FG)}
   dcrDownload(doc.build(),'RentPlanner_Hoses_'+xlStamp()+'.pdf')}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#hxb'))hxOpen()});
 /* End date typed by hand: the change is applied only when the field is left (click elsewhere, Save, Close…), not while the date is being typed (typing "2" must not be read as 02/11/…) */
@@ -2909,21 +2906,23 @@ const rpEnc=s=>{let o='';for(const ch of String(s).replace(/[   ]/g,' ')){l
 const rpCtx=document.createElement('canvas').getContext('2d');
 const rpTw=(s,sz,b)=>{rpCtx.font=(b?'bold ':'')+sz+'px Arial, Helvetica, "Liberation Sans", sans-serif';return rpCtx.measureText(s).width};
 function rpWrap(text,w,sz,b){const out=[];String(text||'').split('\n').forEach(par=>{const ws=par.split(/\s+/).filter(Boolean);if(!ws.length){out.push('');return}let cur='';ws.forEach(x=>{while(rpTw(x,sz,b)>w&&x.length>1){let k=x.length-1;while(k>1&&rpTw(x.slice(0,k),sz,b)>w)k--;if(cur){out.push(cur);cur=''}out.push(x.slice(0,k));x=x.slice(k)}const t=cur?cur+' '+x:x;if(rpTw(t,sz,b)<=w)cur=t;else{if(cur)out.push(cur);cur=x}});out.push(cur)});return out}
-function rpDoc(){
+function rpDoc(land){const PW0=land?RPH:RPW,PH0=land?RPW:RPH;
   const pages=[],imgs=[];let cur=null;const f2=n=>n.toFixed(2);
   return{
     add(){cur={ops:[],im:new Set()};pages.push(cur);return pages.length},
-    txt(x,y,s,sz,b,al){const w=rpTw(s,sz,b),xx=al==='c'?x-w/2:al==='r'?x-w:x;cur.ops.push(`BT /F${b?2:1} ${sz} Tf ${f2(xx)} ${f2(RPH-y)} Td (${rpEnc(s)}) Tj ET`);return w},
-    line(x1,y1,x2,y2,w){cur.ops.push(`${w||0.6} w ${f2(x1)} ${f2(RPH-y1)} m ${f2(x2)} ${f2(RPH-y2)} l S`)},
-    rect(x,y,w,h,lw){cur.ops.push(`${lw||0.6} w ${f2(x)} ${f2(RPH-y-h)} ${f2(w)} ${f2(h)} re S`)},
-    img(im,x,y,w,h){let k=imgs.indexOf(im);if(k<0){imgs.push(im);k=imgs.length-1}cur.im.add(k);cur.ops.push(`q ${f2(w)} 0 0 ${f2(h)} ${f2(x)} ${f2(RPH-y-h)} cm /Im${k} Do Q`)},
+    txt(x,y,s,sz,b,al,col){const w=rpTw(s,sz,b),xx=al==='c'?x-w/2:al==='r'?x-w:x;cur.ops.push(`${col?'q '+col.join(' ')+' rg ':''}BT /F${b?2:1} ${sz} Tf ${f2(xx)} ${f2(PH0-y)} Td (${rpEnc(s)}) Tj ET${col?' Q':''}`);return w},
+    line(x1,y1,x2,y2,w){cur.ops.push(`${w||0.6} w ${f2(x1)} ${f2(PH0-y1)} m ${f2(x2)} ${f2(PH0-y2)} l S`)},
+    rect(x,y,w,h,lw,col){cur.ops.push(`${col?'q '+col.join(' ')+' RG ':''}${lw||0.6} w ${f2(x)} ${f2(PH0-y-h)} ${f2(w)} ${f2(h)} re S${col?' Q':''}`)},
+    fill(x,y,w,h,col){cur.ops.push(`q ${col.join(' ')} rg ${f2(x)} ${f2(PH0-y-h)} ${f2(w)} ${f2(h)} re f Q`)},
+    at(i){cur=pages[i]},count(){return pages.length},
+    img(im,x,y,w,h){let k=imgs.indexOf(im);if(k<0){imgs.push(im);k=imgs.length-1}cur.im.add(k);cur.ops.push(`q ${f2(w)} 0 0 ${f2(h)} ${f2(x)} ${f2(PH0-y-h)} cm /Im${k} Do Q`)},
     build(){const ch=[],off=[];let pos=0;const enc=new TextEncoder(),put=b=>{if(typeof b==='string')b=enc.encode(b);ch.push(b);pos+=b.length},obj=(n,body)=>{off[n]=pos;put(n+' 0 obj\n'+body+'\nendobj\n')};
       const nI=imgs.length,pb=5+nI;put('%PDF-1.4\n');
       obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,`<</Type/Pages/Kids [${pages.map((_,i)=>(pb+2*i+1)+' 0 R').join(' ')}]/Count ${pages.length}>>`);
       obj(3,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>');obj(4,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>');
       imgs.forEach((im,i)=>{const n=5+i;off[n]=pos;put(`${n} 0 obj\n<</Type/XObject/Subtype/Image/Width ${im.w}/Height ${im.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/${im.flate?'FlateDecode':'DCTDecode'}/Length ${im.bytes.length}>>\nstream\n`);put(im.bytes);put('\nendstream\nendobj\n')});
       pages.forEach((p,i)=>{const c=p.ops.join('\n'),n=pb+2*i;obj(n,`<</Length ${c.length}>>\nstream\n${c}\nendstream`);
-        obj(n+1,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${RPW} ${RPH}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>/XObject<<${[...p.im].map(k=>`/Im${k} ${5+k} 0 R`).join(' ')}>>>>/Contents ${n} 0 R>>`)});
+        obj(n+1,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${PW0} ${PH0}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>/XObject<<${[...p.im].map(k=>`/Im${k} ${5+k} 0 R`).join(' ')}>>>>/Contents ${n} 0 R>>`)});
       const N=pb+2*pages.length,xr=pos;put(`xref\n0 ${N}\n0000000000 65535 f \n`+Array.from({length:N-1},(_,i)=>String(off[i+1]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${N}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
       return new Blob(ch,{type:'application/pdf'})}};
 }
