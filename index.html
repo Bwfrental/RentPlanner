@@ -1049,7 +1049,7 @@ $('#bcc').onclick=()=>{
 $('#bto').onclick=()=>{
   S.ed=null;S.as=null;const all=lkAll('asset_type'),ord=[...(S.prefs.torder||[]).filter(x=>all.includes(x)),...all.filter(x=>!(S.prefs.torder||[]).includes(x))];
   $('#modal').innerHTML=`<div class="box" style="width:min(460px,100%)"><h2>Type order for groups</h2><p class="inf">Drag the asset types to set the order of the groups when you group by “Asset type”. Other groupings keep their usual order.</p>
-  <ul class="dnd" id="dtypes">${ord.map(k=>`<li draggable="true" data-k="${esc(k)}">⠿ ${esc(k)}</li>`).join('')}</ul><div class="bt"><button id="cx">Close</button></div></div>`;
+  <ul class="dnd" id="dtypes">${ord.map(k=>`<li draggable="true" data-k="${esc(k)}">⠿ ${esc(trStr(k))}</li>`).join('')}</ul><div class="bt"><button id="cx">Close</button></div></div>`;
   $('#modal').hidden=false;
   dnd($('#dtypes'),()=>{S.prefs.torder=[...$('#dtypes').children].map(x=>x.dataset.k);savePrefs();render()});
 };
