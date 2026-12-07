@@ -114,7 +114,7 @@ header{flex-wrap:nowrap;align-items:flex-start;justify-content:space-between}
 .trc{display:inline-block;background:#2e9e4f;color:#fff;border-radius:10px;padding:0 7px;font-weight:700;margin-left:6px}
 .tf{font-size:11px;color:var(--grey);display:inline-flex;gap:3px;align-items:center;margin-left:8px;max-width:120px;line-height:1.1}
 .wt input:not([type=checkbox]){padding:3px 5px}
-#qpp .ob{margin:0}.prcd{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px}.prcd>div{margin-top:2px}#pjt th[data-pk]{cursor:grab}#pjt th.dl{box-shadow:inset 3px 0 0 #d4652f}#pjt th.dr{box-shadow:inset -3px 0 0 #d4652f}#modal .box h2,#modal .box h3{cursor:move}.rst{height:30px;padding:0 10px}#modal{position:fixed;inset:0;background:rgba(40,40,40,.5);z-index:9;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:3vh 8px}
+#qpp .ob{margin:0}.prcd{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px}#pjt th[data-pk]{cursor:grab}#pjt th.dl{box-shadow:inset 3px 0 0 #d4652f}#pjt th.dr{box-shadow:inset -3px 0 0 #d4652f}#modal .box h2,#modal .box h3{cursor:move}.rst{height:30px;padding:0 10px}#modal{position:fixed;inset:0;background:rgba(40,40,40,.5);z-index:9;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:3vh 8px}
 .box{background:#fff;border-radius:10px;width:min(780px,100%);padding:16px;border-top:4px solid var(--orange)}
 .box h2{margin:0 0 10px;font-size:17px}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
 .g label{display:grid;gap:2px;font-size:12px;color:var(--grey)}
@@ -898,8 +898,8 @@ function prcInfo(v){const rule=prcRuleFor(v.asset_type,v.model);if(!rule)return{
 const prcOn=()=>!!S.PROK&&!!S.me&&can('page_quotation')&&featOn('pg_q');
 function prcHtml(v){const i=prcInfo(v);
   if(!i.rule)return `<p class="inf" style="margin:4px 0">${esc(trStr('No pricing rule is defined for this asset type (Quotation > Settings).'))}</p>`;
-  return `<div class="g" style="grid-template-columns:220px minmax(0,1fr);align-items:start"><label>${esc(trStr('Standard weekly rate (€)'))}<input value="${esc(prcEur(i.rate).replace(' €',''))}" disabled style="text-align:right"></label>
-  <div class="prcd"><b>${esc(trStr('Discounts'))}</b>${i.lv.length?i.lv.map(x=>`<div>${x.w} ${esc(trStr('weeks'))} : −${x.p} % → <b>${esc(prcEur(x.amt)||'—')}</b></div>`).join(''):`<div class="inf">—</div>`}</div></div>`}
+  return `<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap"><label style="flex:0 0 140px">${esc(trStr('Standard weekly rate (€)'))}<input value="${esc(prcEur(i.rate).replace(' €',''))}" disabled style="text-align:right"></label>
+  <div class="prcd" style="flex:1 1 0;min-width:0;display:flex;gap:4px 22px;flex-wrap:wrap;align-items:center;min-height:34px;box-sizing:border-box"><b>${esc(trStr('Discounts'))}</b>${i.lv.length?i.lv.map(x=>`<span style="white-space:nowrap">${x.w} ${esc(trStr('weeks'))} : −${x.p} % → <b>${esc(prcEur(x.amt)||'—')}</b></span>`).join(''):`<span class="inf">—</span>`}</div></div>`}
 function prcDraw(){const el=document.getElementById('prcb');if(el&&S.as)el.innerHTML=prcHtml(S.as.v)}
 
 const QS=[['l','List'],['n','New quote'],['p','Products'],['s','Settings']];
@@ -984,7 +984,7 @@ function hxOpen(){
 function hxPdf(models){
   const lastRet={};S.L.forEach(l=>{if(l.return_date&&l.return_date<=TODAY&&(!lastRet[l.asset_id]||l.return_date>lastRet[l.asset_id]))lastRet[l.asset_id]=l.return_date});
   const A=hxAssets().filter(a=>models.includes(a.model)),doc=rpDoc(true),PWL=841.89,PHL=595.28,L=28,R=PWL-27,CW=R-L,LIM=PHL-42,SZ=7.5,RH=21,HH=27,SH=22.5,
-    ws=[111.5,118.5,84,87,57,130,70,82.5,46.5],c=(r,g,b)=>[r/255,g/255,b/255].map(x=>x.toFixed(3)),GR=c(196,196,196),SL=c(74,84,92),SA=c(245,217,200),SB=c(139,58,16),WH=c(255,255,255),FG=c(136,136,136);
+    ws=[68,118.5,66,66,57,145,135,82.5,46.5],c=(r,g,b)=>[r/255,g/255,b/255].map(x=>x.toFixed(3)),GR=c(196,196,196),SL=c(74,84,92),SA=c(245,217,200),SB=c(139,58,16),WH=c(255,255,255),FG=c(136,136,136);
   ws[8]=CW-ws.slice(0,8).reduce((a,b)=>a+b,0);
   const hd=['Asset name','Model','Design pressure (barsg)','Design temperature (°C)','Length','Location / client (or workshop)','Status','Last return date','Present'].map(h=>trStr(h));
   let y=0,pn=0,cur=null;
