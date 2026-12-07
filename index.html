@@ -1096,7 +1096,7 @@ function afApply(){
       if(afReq(v.asset_type,k)){const c=el.querySelector('input,select,textarea');if(c)c.insertAdjacentHTML('beforebegin','<b class="rq"> *</b>')}});
   });
   document.querySelectorAll('#modal .bwrow').forEach(r=>r.style.display=[...r.querySelectorAll('label')].some(l=>!l.hidden)?'':'none');
-  document.querySelectorAll('#modal fieldset.ab').forEach(fs=>fs.hidden=![...fs.querySelectorAll('label')].some(l=>!l.hidden));
+  document.querySelectorAll('#modal fieldset.ab').forEach(fs=>{if(fs.querySelector('#prcb'))return;fs.hidden=![...fs.querySelectorAll('label')].some(l=>!l.hidden)});
   pvRefresh(vis);
   document.querySelectorAll('#modal .avs').forEach(e=>e.hidden=v.lifecycle!=='Active');
   const q3=document.getElementById('rq3');if(q3)q3.textContent=(sd||afReq(v.asset_type,'location_name'))?' *':'';
