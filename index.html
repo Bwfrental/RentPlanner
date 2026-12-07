@@ -898,7 +898,8 @@ function prcInfo(v){const rule=prcRuleFor(v.asset_type,v.model);if(!rule)return{
   return{rule,rate,lv}}
 const prcOn=()=>!!S.PROK&&!!S.me&&can('page_quotation')&&featOn('pg_q');
 function prcOvrAmt(v,i){const r=Number(v.price_ovr_rate),p=Number(v['price_ovr_p'+i]);if(!(r>0)||String(v['price_ovr_p'+i]??'').trim()===''||isNaN(p))return null;return Math.round(r*(100-p))/100}
-function prcHtml(v){const i=prcInfo(v),sel=v.price_use==='ovr'?'ovr':'std',ed=!!S.as.prE,dis=ed?'':' disabled';
+function prcHtml(v){try{return prcHtml0(v)}catch(e){console.error('prcHtml',e);return '<span class="inf">Pricing: display error ('+esc(e.message)+')</span>'}}
+function prcHtml0(v){const i=prcInfo(v),sel=v.price_use==='ovr'?'ovr':'std',ed=!!S.as.prE,dis=ed?'':' disabled';
   const ck=k=>`<input type="checkbox" data-prsel="${k}"${sel===k?' checked':''}${dis} title="${esc(trStr('Rate applied'))}" style="width:auto;flex:none;margin:0 6px 0 0">`;
   const ed1=(k,txt)=>ed?`<span class="prce" data-pe="${k}" title="${esc(trStr('Click to edit'))}">${txt}</span>`:`<span>${txt}</span>`;
   const nz=x=>String(x??'').trim()===''?'—':esc(x);
@@ -930,7 +931,7 @@ function renderQ(){const el=$('#qpp');if(!el)return;S.qsub=S.qsub||'l';
   <div style="overflow:auto"><table class="ev"><tr><th>${esc(trStr('Type'))}</th><th>${esc(trStr('Fluid'))}</th><th>${esc(trStr('Formula'))}</th><th>${esc(trStr('Discount levels'))}</th><th></th></tr>
   ${rows.map(r=>`<tr><td>${esc(trStr(r.asset_type))}</td><td>${esc(r.fluid)}</td><td><code>${esc(r.formula)}</code></td><td>${[1,2,3].filter(i=>r['d'+i+'_weeks']>0).map(i=>`${r['d'+i+'_weeks']} ${esc(trStr('weeks'))} : ${r['d'+i+'_pct']} %`).join(' · ')}</td><td style="white-space:nowrap">${canE?`<button data-pre="${r.id}">${esc(trStr('Edit rule'))}</button> <button class="d" data-prd="${r.id}">${esc(trStr('Delete'))}</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="inf">—</td></tr>'}
   </table></div></fieldset></div>`}
-async function prLoad(){let pr=null;try{const{data,error}=await sb.from('pricing_rules').select('*');if(error)throw error;pr=data}catch(_){}S.PROK=!!pr;S.PR=pr||[]}
+async function prLoad(){let pr=null;for(let t=0;t<2&&!pr;t++){try{const{data,error}=await sb.from('pricing_rules').select('*');if(error)throw error;pr=data}catch(_){if(t===0)await new Promise(r=>setTimeout(r,600))}}if(pr){S.PROK=true;S.PR=pr}else if(!S.PROK){S.PROK=false;S.PR=[]}}
 function prCalc(){const o={};document.querySelectorAll('#modal [data-prtv]').forEach(i=>o[i.dataset.prtv]=i.value);let t='—';try{const x=prcEval($('#prF').value,o);t=isFinite(x)?prcEur(Math.round(x*100)/100):'—'}catch(e){t=e.message}const r=$('#prRes');if(r)r.textContent=t}
 document.addEventListener('input',e=>{if(e.target.id==='prF'||(e.target.dataset&&e.target.dataset.prtv!==undefined))prCalc()});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#modal [data-prins]');if(!b)return;const f=$('#prF'),s=f.selectionStart??f.value.length,t=b.dataset.prins;f.value=f.value.slice(0,s)+t+f.value.slice(f.selectionEnd??s);f.focus();f.setSelectionRange(s+t.length,s+t.length);prCalc()});
