@@ -479,13 +479,24 @@ async function start(u){
   $('#login').hidden=true;$('#app').hidden=false;
   $('#who').textContent=data.name+' · '+data.profile;pwAlert();
   await load();updEndBtn();if(S.newPrefs){S.newPrefs=false;pushPrefs()}
-  sb.channel('rt').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(S.t);S.t=setTimeout(load,700)}).subscribe();
+  rtStart();
 }
+/* live updates: Supabase Realtime; re-subscribes by itself when the connection drops, and reloads when the window comes back or when realtime is down */
+function rtStart(){
+  try{if(S.rt)sb.removeChannel(S.rt)}catch(_){}
+  const ch=sb.channel('rt');S.rt=ch;S.rtSt='JOINING';
+  ch.on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(S.t);S.t=setTimeout(load,700)}).subscribe(st=>{
+    if(ch!==S.rt)return;const was=S.rtSt;S.rtSt=st;
+    if(st==='SUBSCRIBED'){if(S.rtLost){S.rtLost=false;load()}}
+    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){S.rtLost=true;clearTimeout(S.rtT);S.rtT=setTimeout(()=>{if(S.real&&ch===S.rt)rtStart()},4000)}})}
+const rtWake=()=>{if(!S.real||document.hidden)return;if(S.rtSt!=='SUBSCRIBED')rtStart();if(Date.now()-(S.loadT||0)>30000)load()};
+document.addEventListener('visibilitychange',rtWake);addEventListener('focus',rtWake);addEventListener('online',rtWake);
+setInterval(()=>{if(!S.real||document.hidden)return;if(S.rtSt!=='SUBSCRIBED'){rtStart();if(Date.now()-(S.loadT||0)>60000)load()}},60000);
 
 /* ---------- data (paged by 1000 rows) ---------- */
 async function all(t,o){let r=[],i=0;for(;;){let q=sb.from(t).select('*');if(o)q=q.order(o);const{data,error}=await q.range(i,i+999);if(error)throw error;r=r.concat(data);if(data.length<1000)return r;i+=1000}}
 async function load(force){
-  if(!force&&S.adm&&S.adm.q.size)return;
+  if(!force&&S.adm&&S.adm.q.size)return;S.loadT=Date.now();
   if(S.rollDay!==TODAY){S.rollDay=TODAY;try{await sb.rpc('roll_unconfirmed_end_dates')}catch(_){}}   // an unconfirmed End date reaching today is postponed to tomorrow
   try{
     let[a,p,l,u,k,e,rp,ob,qa,af,trr,ti,lsr,cfr,dcr]=await Promise.all([all('assets_overview','id'),all('projects_overview','id'),all('project_assets','id'),all('profiles','id'),all('lookup_values'),all('entities','id'),all('role_permissions'),all('project_owner_blocks','id'),all('project_audits','project_id').catch(()=>[]),all('asset_type_fields','asset_type').catch(()=>null),all('ui_translations','key').catch(()=>[]),all('asset_type_interfaces','asset_type').catch(()=>null),all('list_settings','list_name').catch(()=>[]),all('app_settings','key').catch(()=>[]),all('project_dcr','project_id').catch(()=>[])]);
