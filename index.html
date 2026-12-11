@@ -2180,6 +2180,14 @@ function statusAt(a,d){
     if(p.project_type==='Maintenance')return'Maintenance';if(p.project_type==='Rental')return'Rented'}
   if(trGaps(a.id).some(([g1,g2])=>d>=g1&&d<=g2))return'Rented';
   {const tl=kpiTail(a);if(tl&&d>=tl.from&&d<=TODAY)return tl.g==='m'?'Maintenance':'Rented'}
+  if(d>TODAY){
+    /* future dates, no project on this day: after a Rental (current or planned) the asset goes to Maintenance (a Maintenance project always follows), except when it is in transfer */
+    let last=null;for(const l of S.BA[a.id]||[]){const p=S.PJ[l.project_id];if(!p||!p.active||l.end_date>=d)continue;if(!last||l.end_date>last.l.end_date)last={l,p}}
+    if(last&&last.p.project_type==='Rental'&&last.l.end_date>=TODAY)return last.l.transfer_to_next?'Rented':'Maintenance';
+    /* asset now To be repaired / Maintenance to be done / Return to be confirmed / To be scrapped: Maintenance until a Rental project starts */
+    const tl=kpiTail(a);
+    if(tl&&tl.g==='m'&&!(S.BA[a.id]||[]).some(l=>{const p=S.PJ[l.project_id];return p&&p.active&&p.project_type==='Rental'&&l.delivery_date>TODAY&&l.delivery_date<=d}))return'Maintenance';
+  }
   return'Available';
 }
 const kLeg=()=>{const g=(h,l)=>`<span style="margin-right:18px;display:inline-block"><b>${h}</b> <span>=</span> ${l.map(x=>`<span>${x}</span>`).join(', ')}</span>`;
