@@ -2174,22 +2174,27 @@ function kpiOf(a,from,to){
   {const tl=kpiTail(a);if(tl){const n=ovl(s,e,tl.from,TODAY);if(tl.g==='m')m+=n;else r+=n}}
   return[dd(s,e),m,r,0];
 }
-function statusAt(a,d){
-  if(d<a.manufacture_date||(a.decommissioning_date&&d>a.decommissioning_date))return null;
+/* status of an asset on a day + the reason (shown when a point of the "Assets by status" curves is clicked) */
+function statusWhy(a,d){
+  if(d<a.manufacture_date)return null;
+  if(a.decommissioning_date&&d>a.decommissioning_date)return null;
+  const pj=(l,p)=>`${p.project_type} project “${p.project_name}” (${fr(l.delivery_date)} → ${fr(l.end_date)})`;
   for(const l of S.BA[a.id]||[]){const p=S.PJ[l.project_id];if(!p||!p.active||l.delivery_date>d||d>l.end_date)continue;
-    if(p.project_type==='Maintenance')return'Maintenance';if(p.project_type==='Rental')return'Rented'}
-  if(trGaps(a.id).some(([g1,g2])=>d>=g1&&d<=g2))return'Rented';
-  {const tl=kpiTail(a);if(tl&&d>=tl.from&&d<=TODAY)return tl.g==='m'?'Maintenance':'Rented'}
+    if(p.project_type==='Maintenance')return['Maintenance',pj(l,p)];if(p.project_type==='Rental')return['Rented',pj(l,p)]}
+  {const g=trGaps(a.id).find(([g1,g2])=>d>=g1&&d<=g2);if(g)return['Rented',`Transfer between two Rental projects (${fr(g[0])} → ${fr(g[1])}): the asset stays rented`]}
+  {const tl=kpiTail(a);if(tl&&d>=tl.from&&d<=TODAY)return[tl.g==='m'?'Maintenance':'Rented',`Current status “${a.status}” since ${fr(tl.from)}, no project after the last one`]}
   if(d>TODAY){
     /* future dates, no project on this day: after a Rental (current or planned) the asset goes to Maintenance (a Maintenance project always follows), except when it is in transfer */
     let last=null;for(const l of S.BA[a.id]||[]){const p=S.PJ[l.project_id];if(!p||!p.active||l.end_date>=d)continue;if(!last||l.end_date>last.l.end_date)last={l,p}}
-    if(last&&last.p.project_type==='Rental'&&last.l.end_date>=TODAY)return last.l.transfer_to_next?'Rented':'Maintenance';
+    if(last&&last.p.project_type==='Rental'&&last.l.end_date>=TODAY)return last.l.transfer_to_next?['Rented',`${pj(last.l,last.p)} ended and is marked “transfer to next”: the asset stays rented until the next Rental`]:['Maintenance',`${pj(last.l,last.p)} ended: a Maintenance project always follows a Rental (none is planned on this date yet)`];
     /* asset now To be repaired / Maintenance to be done / Return to be confirmed / To be scrapped: Maintenance until a Rental project starts */
     const tl=kpiTail(a);
-    if(tl&&tl.g==='m'&&!(S.BA[a.id]||[]).some(l=>{const p=S.PJ[l.project_id];return p&&p.active&&p.project_type==='Rental'&&l.delivery_date>TODAY&&l.delivery_date<=d}))return'Maintenance';
+    if(tl&&tl.g==='m'&&!(S.BA[a.id]||[]).some(l=>{const p=S.PJ[l.project_id];return p&&p.active&&p.project_type==='Rental'&&l.delivery_date>TODAY&&l.delivery_date<=d}))return['Maintenance',`Current status “${a.status}”: stays in Maintenance until a Rental project starts (none planned by this date)`];
+    if(last)return['Available',`No project on this date (last project: ${pj(last.l,last.p)})`];
   }
-  return'Available';
+  return['Available','No project on this date'];
 }
+function statusAt(a,d){const r=statusWhy(a,d);return r&&r[0]}
 const kLeg=()=>{const g=(h,l)=>`<span style="margin-right:18px;display:inline-block"><b>${h}</b> <span>=</span> ${l.map(x=>`<span>${x}</span>`).join(', ')}</span>`;
   return `<div class="inf" style="margin:2px 0 8px"><span style="margin-right:8px">KPI groups of asset statuses:</span>${g('Rented',['Rented','In transfer','Maybe lost'])}${g('Maintenance',['Maintenance','Return to be confirmed','Maintenance to be done','To be repaired','To be scrapped'])}${g('Available',['Available'])}</div>`};
 const kOne=()=>{const t=kpiEff();return t.length===1&&t[0]==='Steam boiler'},kNum=v=>v===''||v==null||isNaN(Number(v))?null:Number(v);
@@ -2248,19 +2253,28 @@ function chartKpi(el,A){
   const ws=[];for(let t=Date.parse(from);t<=Date.parse(to)&&ws.length<157;t+=7*DAY)ws.push(new Date(t).toISOString().slice(0,10));
   const ST=['Rented','Available','Maintenance'];
   const data=ws.map(w=>{const c={Rented:0,Maintenance:0,Available:0};A.forEach(a=>{const s=statusAt(a,w);if(s)c[s]++});return c});
+  S.kpCh={A,ws};
   const ymax=Math.ceil(Math.max(1,...data.map(c=>Math.max(c.Rented,c.Maintenance,c.Available)))*1.1/5)*5;
   const gp=Math.max(34,Math.min(60,Math.floor(900/ws.length))),L=44,Hh=260,T=12,B=62,W=L+ws.length*gp+60,y=v=>T+Hh-v/ymax*Hh,x=i=>L+gp/2+i*gp;
   let s=`<svg viewBox="0 0 ${W} ${T+Hh+B}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="Number of assets by status, every Monday">`;
   for(let i=0;i<=5;i++){const v=i*ymax/5;s+=`<line x1="${L}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" stroke="#e4e4de"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#4d5559">${v}</text>`}
   ST.forEach(st=>{
     s+=`<polyline points="${data.map((c,i)=>`${x(i)},${y(c[st])}`).join(' ')}" fill="none" stroke="${SC[st]}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-    data.forEach((c,i)=>{s+=`<circle cx="${x(i)}" cy="${y(c[st])}" r="3.5" fill="${SC[st]}"><title>${fr(ws[i])} · ${st}: ${c[st]}</title></circle>`});
+    data.forEach((c,i)=>{s+=`<circle cx="${x(i)}" cy="${y(c[st])}" r="3.5" fill="${SC[st]}" data-kpi="${i}|${st}" style="cursor:pointer"><title>${fr(ws[i])} · ${st}: ${c[st]} — click for the list</title></circle>`});
   });
   {const last=data.length-1,lb=ST.map(st=>({st,v:data[last][st],y:y(data[last][st])+4})).sort((a,b)=>a.y-b.y);
    for(let i=1;i<lb.length;i++)if(lb[i].y-lb[i-1].y<14)lb[i].y=lb[i-1].y+14;
    lb.forEach(o=>{s+=`<text x="${x(last)+9}" y="${o.y}" font-size="12" font-weight="700" fill="${SC[o.st]}">${o.v}</text>`})}
   ws.forEach((w,i)=>{s+=`<text transform="translate(${x(i)},${T+Hh+10}) rotate(-60)" text-anchor="end" font-size="10" fill="#4d5559">${fr(w).slice(0,6)+fr(w).slice(8)}</text>`});
   el.innerHTML=`<div class="lg2">${ST.map(t=>`<span><i class="dot" style="background:${SC[t]}"></i>${t}</span>`).join('')}<span style="color:var(--grey)">Number of assets per status at each Monday.</span></div><div style="overflow-x:auto">${s}</svg></div>`;
+  el.onclick=e=>{const c=e.target.closest&&e.target.closest('[data-kpi]');if(c)kpiPoint(c.dataset.kpi)};
+}
+function kpiPoint(v){
+  const[i,st]=v.split('|'),ch=S.kpCh;if(!ch)return;const d=ch.ws[+i];
+  const rows=ch.A.map(a=>({a,r:statusWhy(a,d)})).filter(x=>x.r&&x.r[0]===st).sort((x,y)=>x.a.name.localeCompare(y.a.name,undefined,{numeric:true}));
+  pushModal();
+  $('#modal').innerHTML=`<div class="box" style="max-width:1100px"><h2><i class="dot" style="background:${SC[st]}"></i> ${esc(st)} · ${fr(d)} · ${rows.length} asset${rows.length>1?'s':''}</h2><div style="overflow:auto;max-height:68vh"><table class="ev"><tr><th>Asset</th><th>Why this asset is counted in “${esc(st)}” on ${fr(d)}</th></tr>${rows.map(x=>`<tr><td style="white-space:nowrap"><b>${esc(x.a.name)}</b><br><span class="inf">${esc(x.a.model||'')}</span></td><td>${esc(x.r[1])}</td></tr>`).join('')||'<tr><td colspan="2">No asset.</td></tr>'}</table></div><div class="bt"><button id="cx">Close</button></div></div>`;
+  $('#modal').hidden=false;
 }
 
 /* ---------- warning at sign-in: unconfirmed End dates within 7 days ---------- */
