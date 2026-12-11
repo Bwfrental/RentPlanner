@@ -647,7 +647,7 @@ function render(){try{updPn();updEndBtn()}catch(_){}
   A.sort((x,y)=>{const a=x[k],b=y[k];return (em(a)-em(b))||(a>b?1:a<b?-1:0)*d});
   S.gA=A;
   let mx=TODAY;S.L.forEach(l=>{if(l.end_date>mx)mx=l.end_date});
-  const W=(Math.max(dx(mx),dx(TODAY)+540)+30)*DW;
+  const W=(Math.max(dx(mx),dx(TODAY)+540,dx('2040-12-31'))+30)*DW;
   let mo='';for(let y=2025,m=0;;){const t=Date.UTC(y,m,1);if(t>T0+W/DW*DAY)break;mo+=`<span class="mo" style="left:${(t-T0)/DAY*DW}px">${MN[m]} ${y}</span>`;if(++m>11){m=0;y++}}
   const ar=x=>S.sort[0]===x?(S.sort[1]>0?' ▲':' ▼'):'';
   const{al,de}=colCfg(),sd=S.det,PRI=W0<760?['name','status']:W0<1200?['asset_type','name','_loc','status']:null;
@@ -1381,42 +1381,35 @@ function askBlock(text,n){
     $('#modal').hidden=false});
 }
 
-/* ---------- drag the edges of a bar to change Delivery / End date ---------- */
-$('#sc').addEventListener('pointerdown',e=>{
-  const h=e.target.closest('.hd');if(!h)return;e.preventDefault();e.stopPropagation();
-  const bar=h.closest('.bar'),l=S.L.find(x=>x.id===bar.dataset.l),side=h.dataset.hd,f=side==='l'?'delivery_date':'end_date',x0=e.clientX,left0=parseFloat(bar.style.left),w0=parseFloat(bar.style.width),tip=$('#dtip');
-  let d=0,nd=l[f];
-  const mv=ev=>{d=Math.round((ev.clientX-x0)/DW);nd=addD(l[f],d);
-    if(side==='l'&&nd>=l.end_date){nd=addD(l.end_date,-1);d=dx(nd)-dx(l[f])}if(side==='r'&&nd<=l.delivery_date){nd=addD(l.delivery_date,1);d=dx(nd)-dx(l[f])}
-    if(side==='l'){bar.style.left=left0+d*DW+'px';bar.style.width=w0-d*DW+'px'}else bar.style.width=w0+d*DW+'px';
-    tip.textContent=(side==='l'?'Delivery ':'End ')+fr(nd);tip.hidden=false;tip.style.left=ev.clientX+14+'px';tip.style.top=ev.clientY-36+'px'};
-  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);tip.hidden=true;S.dragLock=true;
-    setTimeout(async()=>{
-      if(d){
+/* Moves the Delivery (side 'l') or End (side 'r') date of one project line: same questions and same controls from the Gantt and from the Flow page */
+async function moveDate(l,side,nd,flow){
+  const f=side==='l'?'delivery_date':'end_date',d=dx(nd)-dx(l[f]);let ok=false;
+  const bail=()=>{S.dragLock=false;load();if(flow)renderWs();return false};
+  {
         const nm=S.AM[l.asset_id]?.name,pn=S.PJ[l.project_id]?.project_name,GN=['Upcoming delivery','On site','Returned'];
         const blk=x=>x.delivery_date>TODAY?0:x.end_date<TODAY?2:1,bi=blk(l);
         const others=S.L.filter(x=>x.project_id===l.project_id&&x.id!==l.id&&blk(x)===bi),head=`Change the ${side==='l'?'delivery':'end'} date of <b>${esc(nm)}</b> on <b>${esc(pn)}</b><br>from ${fr(l[f])} to <b>${fr(nd)}</b> (${d>0?'+':''}${d} day${Math.abs(d)>1?'s':''}) ?`;
         let mode='one';
         if(others.length)mode=await askBlock(head+`<br><br>${others.length} other asset(s) of this project are in the same block “${GN[bi]}”.`,others.length);
         else if(!confirm(head.replace(/<[^>]+>/g,'')))mode='no';
-        if(mode==='no'){S.dragLock=false;load();return}
+        if(mode==='no'){return bail()}
         /* same rules as the project sheet when the End date is moved to today or the past */
         const PJ0=S.PJ[l.project_id],pt=PJ0?.project_type,mvL=mode==='one'?[l]:[l,...others],needC=x=>side==='r'&&nd<=TODAY&&!x.end_confirmed&&!x.transfer_to_next&&rlT(pt);
         let ex=null;
         if(side==='r'){
           const bad=mvL.find(x=>!needC(x)&&x.return_date&&x.return_date<nd);
-          if(bad){toast(`${S.AM[bad.asset_id]?.name||'Asset'}: the return date (${fr(bad.return_date)}) must be on or after the End date.`);S.dragLock=false;load();return}
+          if(bad){toast(`${S.AM[bad.asset_id]?.name||'Asset'}: the return date (${fr(bad.return_date)}) must be on or after the End date.`);return bail()}
           const bi2=mvL.find(x=>x.inspection_date&&x.inspection_date>nd);
-          if(bi2){toast(`${S.AM[bi2.asset_id]?.name||'Asset'}: the inspection date cannot be after the End date.`);S.dragLock=false;load();return}
+          if(bi2){toast(`${S.AM[bi2.asset_id]?.name||'Asset'}: the inspection date cannot be after the End date.`);return bail()}
           if(mvL.some(needC)){
-            if(pt==='Maintenance'){if(!(await askYN('End date to be confirmed',`The End date (<b>${fr(nd)}</b>) is today or in the past: it must be confirmed now, otherwise it is automatically postponed by one day each time the current date is reached.<br>Confirm the End date?`,'Confirm','Cancel'))){S.dragLock=false;load();return}ex={}}
-            else{const w=await askWsFlow(nd,pt==='Rental');if(!w){S.dragLock=false;load();return}ex={ws:w.ws,rd:w.rd||null}}}}
+            if(pt==='Maintenance'){if(!(await askYN('End date to be confirmed',`The End date (<b>${fr(nd)}</b>) is today or in the past: it must be confirmed now, otherwise it is automatically postponed by one day each time the current date is reached.<br>Confirm the End date?`,'Confirm','Cancel'))){return bail()}ex={}}
+            else{const w=await askWsFlow(nd,pt==='Rental');if(!w){return bail()}ex={ws:w.ws,rd:w.rd||null}}}}
         const extra=x=>{const o={};if(!ex||!needC(x))return o;o.end_confirmed=true;if(pt!=='Maintenance'){o.returned_to=ex.ws;o.return_date=ex.rd}return o},
           reset=x=>side==='r'&&nd>TODAY&&(x.workshop_return||x.asset_not_returned)?{workshop_return:false,asset_not_returned:false}:{};
         if(mode==='one'){
           const{data,error}=await verUpd('project_assets',l,{[f]:nd,...extra(l),...reset(l)});
           if(error){if(error.code==='23P01')toastOv(l.asset_id,side==='l'?nd:l.delivery_date,side==='r'?nd:l.end_date,l.id);else toast(msg(error))}
-          else if(!data.length)toast('Modified in the meantime by someone else: data reloaded, please retry.');
+          else if(!data.length)toast('Modified in the meantime by someone else: data reloaded, please retry.');else ok=true;
         }else{
           const mv=[l,...others],ids=new Set(mv.map(x=>x.id)),pay=[];let bad=null;
           for(const x of mv){const dd=f==='delivery_date'?nd:x.delivery_date,ee=f==='end_date'?nd:x.end_date;
@@ -1426,9 +1419,24 @@ $('#sc').addEventListener('pointerdown',e=>{
             pay.push({id:x.id,version:x.version,asset_id:x.asset_id,delivery_date:dd,end_date:ee,delivery_confirmed:!!ox.delivery_confirmed,end_confirmed:!!ox.end_confirmed,comments:x.comments||null,transfer_from_prev:!!x.transfer_from_prev,transfer_to_next:!!x.transfer_to_next,workshop_return:wrT(pt)&&!!ox.workshop_return,returned_to:wrT(pt)?(ox.returned_to||null):null,collection_date:tr&&ox.delivery_confirmed?(ox.collection_date||null):null,return_date:wrT(pt)&&ox.end_confirmed?(ox.return_date||null):null,inspection_status:tr?(x.inspection_status||'to_plan'):'to_plan',inspection_date:tr?(x.inspection_date||null):null,inspector:tr?(x.inspector||null):null,inspection_comment:tr?(x.inspection_comment||null):null})}}
           if(bad)bad();
           else{const{error}=await sb.rpc('save_project',{p_id:l.project_id,p:null,p_version:null,p_lines:pay});
-            if(error){if((error.message||'').includes('STALE'))toast('Modified in the meantime by someone else: data reloaded, please retry.');else if(error.code==='23P01')toastOv(l.asset_id,side==='l'?nd:l.delivery_date,side==='r'?nd:l.end_date,l.id);else toast(msg(error))}}
+            if(!error)ok=true;if(error){if((error.message||'').includes('STALE'))toast('Modified in the meantime by someone else: data reloaded, please retry.');else if(error.code==='23P01')toastOv(l.asset_id,side==='l'?nd:l.delivery_date,side==='r'?nd:l.end_date,l.id);else toast(msg(error))}}
         }
-      }
+  }
+  return ok}
+/* ---------- drag the edges of a bar to change Delivery / End date ---------- */
+$('#sc').addEventListener('pointerdown',e=>{
+  const h=e.target.closest('.hd');if(!h)return;e.preventDefault();e.stopPropagation();
+  const bar=h.closest('.bar'),l=S.L.find(x=>x.id===bar.dataset.l),side=h.dataset.hd,f=side==='l'?'delivery_date':'end_date',x0=e.clientX,left0=parseFloat(bar.style.left),w0=parseFloat(bar.style.width),tip=$('#dtip'),scr=$('#sc'),sl0=scr.scrollLeft;
+  let d=0,nd=l[f],lastEv=null;
+  /* the Gantt scrolls by itself when the pointer is close to its right edge, so a bar can be dragged far to the right */
+  const auto=setInterval(()=>{if(!lastEv)return;const r=scr.getBoundingClientRect();if(lastEv.clientX>r.right-50){scr.scrollLeft+=24;mv(lastEv)}},30);
+  const mv=ev=>{lastEv=ev;d=Math.round((ev.clientX-x0+scr.scrollLeft-sl0)/DW);nd=addD(l[f],d);
+    if(side==='l'&&nd>=l.end_date){nd=addD(l.end_date,-1);d=dx(nd)-dx(l[f])}if(side==='r'&&nd<=l.delivery_date){nd=addD(l.delivery_date,1);d=dx(nd)-dx(l[f])}
+    if(side==='l'){bar.style.left=left0+d*DW+'px';bar.style.width=w0-d*DW+'px'}else bar.style.width=w0+d*DW+'px';
+    tip.textContent=(side==='l'?'Delivery ':'End ')+fr(nd);tip.hidden=false;tip.style.left=ev.clientX+14+'px';tip.style.top=ev.clientY-36+'px'};
+  const up=()=>{clearInterval(auto);removeEventListener('pointermove',mv);removeEventListener('pointerup',up);tip.hidden=true;S.dragLock=true;
+    setTimeout(async()=>{
+      if(d)await moveDate(l,side,nd);
       setTimeout(()=>S.dragLock=false,300);load()},0)};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);
 });
@@ -2330,6 +2338,7 @@ $('#wsp').onchange=async e=>{
   const l=S.L.find(x=>x.id===id),f=t.dataset.wf,val=t.value;
   if(f==='comments'&&l){l.comments=val.trim()||null;renderWs()}/* shown at once, the server confirms afterwards */
   if(f!=='comments'&&(!val||(f==='end_date'&&val<=l.delivery_date)||(f==='delivery_date'&&val>=l.end_date))){toast('Invalid date: the End date must be after the Delivery date.');return renderWs()}
+  if(f==='delivery_date'||f==='end_date'){if(val===l[f])return renderWs();const ok=await moveDate(l,f==='delivery_date'?'l':'r',val,true);if(ok)toast('Saved.');load();return}
   let pay={[f]:f==='comments'?(val.trim()||null):val};
   if(f==='end_date'&&!l.end_confirmed&&!l.transfer_to_next&&rlT(S.PJ[l.project_id]?.project_type)&&val<=TODAY){   // today or past: confirmed at the same time
     if(S.PJ[l.project_id].project_type==='Maintenance'){if(!(await askYN('End date to be confirmed',`The End date (<b>${fr(val)}</b>) is today or in the past: it must be confirmed now, otherwise it is automatically postponed by one day each time the current date is reached.<br>Confirm the End date?`,'Confirm','Cancel')))return renderWs();pay={end_date:val,end_confirmed:true}}
