@@ -2186,7 +2186,9 @@ function statusWhy(a,d){
   if(d>TODAY){
     /* future dates, no project on this day: after a Rental (current or planned) the asset goes to Maintenance (a Maintenance project always follows), except when it is in transfer */
     let last=null;for(const l of S.BA[a.id]||[]){const p=S.PJ[l.project_id];if(!p||!p.active||l.end_date>=d)continue;if(!last||l.end_date>last.l.end_date)last={l,p}}
-    if(last&&last.p.project_type==='Rental'&&last.l.end_date>=TODAY)return last.l.transfer_to_next?['Rented',`${pj(last.l,last.p)} ended and is marked “transfer to next”: the asset stays rented until the next Rental`]:['Maintenance',`${pj(last.l,last.p)} ended: a Maintenance project always follows a Rental (none is planned on this date yet)`];
+    if(last&&last.p.project_type==='Rental'&&last.l.end_date>=TODAY){
+      const cf=last.l.end_confirmed?'End date CONFIRMED':'End date NOT confirmed yet (estimated: it can still change)';
+      return last.l.transfer_to_next?['Rented',`${pj(last.l,last.p)} ended and is marked “transfer to next”: the asset stays rented until the next Rental · ${cf}`]:['Maintenance',`${pj(last.l,last.p)} ended: a Maintenance project always follows a Rental (none is planned on this date yet) · ${cf}`]}
     /* asset now To be repaired / Maintenance to be done / Return to be confirmed / To be scrapped: Maintenance until a Rental project starts */
     const tl=kpiTail(a);
     if(tl&&tl.g==='m'&&!(S.BA[a.id]||[]).some(l=>{const p=S.PJ[l.project_id];return p&&p.active&&p.project_type==='Rental'&&l.delivery_date>TODAY&&l.delivery_date<=d}))return['Maintenance',`Current status “${a.status}”: stays in Maintenance until a Rental project starts (none planned by this date)`];
@@ -2273,7 +2275,7 @@ function kpiPoint(v){
   const[i,st]=v.split('|'),ch=S.kpCh;if(!ch)return;const d=ch.ws[+i];
   const rows=ch.A.map(a=>({a,r:statusWhy(a,d)})).filter(x=>x.r&&x.r[0]===st).sort((x,y)=>x.a.name.localeCompare(y.a.name,undefined,{numeric:true}));
   pushModal();
-  $('#modal').innerHTML=`<div class="box" style="max-width:1100px"><h2><i class="dot" style="background:${SC[st]}"></i> ${esc(st)} · ${fr(d)} · ${rows.length} asset${rows.length>1?'s':''}</h2><div style="overflow:auto;max-height:68vh"><table class="ev"><tr><th>Asset</th><th>Why this asset is counted in “${esc(st)}” on ${fr(d)}</th></tr>${rows.map(x=>`<tr><td style="white-space:nowrap"><b>${esc(x.a.name)}</b><br><span class="inf">${esc(x.a.model||'')}</span></td><td>${esc(x.r[1])}</td></tr>`).join('')||'<tr><td colspan="2">No asset.</td></tr>'}</table></div><div class="bt"><button id="cx">Close</button></div></div>`;
+  $('#modal').innerHTML=`<div class="box" style="max-width:1100px"><h2><i class="dot" style="background:${SC[st]}"></i> ${esc(st)} · ${fr(d)} · ${rows.length} asset${rows.length>1?'s':''}</h2><div style="overflow:auto;max-height:68vh"><table class="ev" style="display:table;width:100%;table-layout:fixed;white-space:normal"><tr><th style="width:210px">Asset</th><th>Why this asset is counted in “${esc(st)}” on ${fr(d)}</th></tr>${rows.map(x=>`<tr><td style="width:210px;max-width:210px;white-space:normal;vertical-align:top"><b>${esc(x.a.name)}</b><br><span class="inf">${esc(x.a.model||'')}</span></td><td style="white-space:normal;vertical-align:top">${esc(x.r[1])}</td></tr>`).join('')||'<tr><td colspan="2">No asset.</td></tr>'}</table></div><div class="bt"><button id="cx">Close</button></div></div>`;
   $('#modal').hidden=false;
 }
 
@@ -2335,7 +2337,7 @@ function renderWs(){
       <tr>${CW.map((k,i)=>`<th class="c ${fz(i)}" data-ws="${sec}|${k[0]}"${fzs(i)}>${esc(k[1])}${sk===k[0]?(sd>0?' ▲':' ▼'):''}<i class="wz" data-wz="${sec}|${k[0]}"></i></th>`).join('')}</tr>
       ${rows.map(r=>`<tr>${cells(r)}</tr>`).join('')||`<tr><td colspan="${CW.length}">No asset.</td></tr>`}</table></div>`};
   $('#wsp').style.cssText=WKS.flatMap(sc=>WKO[sc].map(k=>`--wsw-${sc}-${k}:${wsW(sc,k)}px`)).join(';');
-  $('#wsp').innerHTML=`<fieldset class="ob"><legend>Main filters</legend><div class="kc"><span id="wme">${msHtml('we','Approved entity',(PRIV(S.me)?S.E:fltEnts()).map(x=>[x.id,x.name]),fes,!PRIV(S.me)&&fltIds().length<2)}</span> <span id="wsm">${msHtml('w','Asset type',lkAll('asset_type').map(x=>[x,x]),S.prefs.wst||[],false)}</span></div></fieldset>`+tbl('Confirmed returns',ret.filter(r=>r.l.end_confirmed),'c')+tbl(`Expected returns · next <input type="number" id="wsdays" min="1" max="365" step="1" value="${S.prefs.wsdays||30}" style="width:70px"> days`,ret.filter(r=>!r.l.end_confirmed&&r.l.end_date<=lim),'e')+tbl('Upcoming departures',dep,'d')+tbl('Maintenance in progress',mnt,'m');
+  $('#wsp').innerHTML=`<fieldset class="ob"><legend>Main filters</legend><div class="kc"><span id="wme">${msHtml('we','Approved entity',(PRIV(S.me)?S.E:fltEnts()).map(x=>[x.id,x.name]),fes,!PRIV(S.me)&&fltIds().length<2)}</span> <span id="wsm">${msHtml('w','Asset type',lkAll('asset_type').map(x=>[x,x]),S.prefs.wst||[],false)}</span></div></fieldset>`+tbl('Confirmed returns',ret.filter(r=>r.l.end_confirmed),'c')+tbl(`Expected returns · next <input type="number" id="wsdays" min="1" max="365" step="1" value="${S.prefs.wsdays||30}" style="width:70px"> days`,ret.filter(r=>!r.l.end_confirmed&&r.l.end_date<=lim),'e')+tbl('Upcoming departures',dep,'d');
 }
 $('#wsp').addEventListener('pointerdown',e=>{
   const hd=e.target.closest('.wz');if(!hd)return;e.preventDefault();
