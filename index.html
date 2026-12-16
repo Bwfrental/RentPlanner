@@ -463,7 +463,8 @@ sb.auth.onAuthStateChange((_e,s)=>setTimeout(()=>s?start(s.user):stop(),0));
 function stop(){TH.on=false;TH.only=false;document.getElementById('thhome')?.remove();document.getElementById('thbar')?.remove();document.body.classList.remove('thon');{const m=$('#modal');m.hidden=true;m.innerHTML=''}try{sessionStorage.removeItem('rp_sim')}catch(_){}S.me=S.real=null;S.sim=false;sb.removeAllChannels();$('#app').hidden=true;$('#login').hidden=false}
 async function start(u){
   if(S.real&&S.real.auth_user_id===u.id)return;
-  const{data}=await sb.from('profiles').select('*').eq('auth_user_id',u.id).maybeSingle();
+  const{data,error:pe}=await sb.from('profiles').select('*').eq('auth_user_id',u.id).maybeSingle();
+  if(pe){$('#lerr').textContent='Database error (this is not an activation problem): '+msg(pe);await sb.auth.signOut();return}
   if(!data){$('#lerr').textContent='Account not activated: please contact an administrator.';await sb.auth.signOut();return}
   S.me=S.real=data;S.sim=false;S.first=true;if(data.must_change_password)forcePw();sb.rpc('touch_login').then(()=>{},()=>{});S.simPend=null;try{const sid=sessionStorage.getItem('rp_sim');if(sid&&sid!==data.id){const r=await sb.rpc('set_sim',{p_as:sid});if(!r.error)S.simPend=sid;else{sessionStorage.removeItem('rp_sim');await sb.rpc('set_sim',{p_as:null})}}else{sessionStorage.removeItem('rp_sim');await sb.rpc('set_sim',{p_as:null})}}catch(_){S.simPend=null}
   {const{data:pr}=await sb.from('user_prefs').select('prefs').maybeSingle();S.prefs={w:{},...(pr?.prefs||{})};S.prefs.w=S.prefs.w||{};
